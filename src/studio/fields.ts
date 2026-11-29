@@ -76,17 +76,6 @@ const seedFields: FieldSpec[] = [
     hint: '单侧项目只审启用侧',
   },
   {
-    path: '/tokens/seed/color/solidTarget',
-    label: '实心面前景目标',
-    type: 'slider',
-    group: 'color',
-    min: 1,
-    max: 21,
-    suggested: { min: 3, max: 7 },
-    step: 0.1,
-    hint: '带字实心面的对比度目标；不达标只警告',
-  },
-  {
     path: seedPaths.neutralTintHue,
     label: '中性 tint 色相',
     type: 'hue',

@@ -41,7 +41,16 @@ export const FAMILY_INK_TARGETS = { strong: 90, base: 75, weak: 60 } as const
 export const PAIR_FOREGROUND = { brand: 4.5, semantic: 3.0 } as const
 
 /**
- * 状态叠墨固定梯度的初值参考（2026-11-30 起状态 = 固定 alpha 梯度，不承诺对比度，
- * 最坏态只报告；本表不再是求解输入，仅供报告对照）。
+ * 状态叠墨固定梯度（2026-11-30 定案，§4.4.3）：统一叠墨、方向随模式（浅黑墨 / 深白墨），
+ * 不承诺对比度（最坏态只报告）；selected 身份由框内指示物承担；focus 跟 web 原生。
+ */
+export const STATE_OVERLAY = {
+  light: { hover: 0.08, pressed: 0.12, selected: 0.1, disabled: 0.04 },
+  dark: { hover: 0.06, pressed: 0.1, selected: 0.08, disabled: 0.03 },
+} as const
+
+/**
+ * 旧状态目标的初值参考：3.0 起状态走固定梯度（上表），本表不再是求解输入；
+ * 仅作梯度选档时的对照（旧目标在画布上解出的 alpha 落在 3.5–5.8% 小数，印证固定梯度的必要）。
  */
 export const STATE_TARGETS = { hover: 1.08, pressed: 1.12, disabled: 1.03 } as const

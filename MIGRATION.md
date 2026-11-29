@@ -8,6 +8,22 @@
 
 > 3.0.0 按六步计划逐步落地（面阶 → 色轴 → 解算 → 色族与状态 → 检查 → 发版）；本节随导出面变动同步更新，发版前收口。
 
+### 已落（第 4 步 · 色族、语义色与状态）
+
+**机制变化**
+
+- **色族矩阵重造**（color §4.4.2）：`tone.<族>` = `solid { fill, foreground }` / `soft { fill, ink }` / `bare { ink, line }`——状态单元全部移出族矩阵（状态 = 统一叠墨覆盖层，见下），`solid.ink` / `solid.line` / `soft.line` 与 `soft.fill` 的 hover / pressed / selected / disabled / dragged / drop-target 子档删除；彩色实心面用配对前景，柔和底不设边框档（需要时用柔和前景或中性控件线）。
+- **实心填充按配对前景目标反解**：品牌 / 中性 4.5、语义 3.0（方向随模式，不随族翻转）；语义锚点 = 浅深切换中点 ±7 L*（danger 52 / warning 64 / success 62）；填充作为图元对画布 ≥3:1 随解算内建。seed `solidTarget` 与 `accent.pull` / `identityBudget` / `stateSteps` 退役（色相不随品牌偏移、状态统一叠墨）。
+- **语义 seed 改 `{ hue, mid, chromaFactor? }`**：mid 为浅深切换中点（缺省 60），chromaFactor 为族色彩度系数（缺省与色轴同源 0.8）；数字简写仍可（只给色相）。
+- **柔和底两件套**：`soft.fill` = 主色 15% 叠所在表面（平台面，实色合成）；柔和前景 = `soft.ink.base`（保色相 ≥75 Lc ceiling 反解）。hover 90/10 规则退役。
+- **族墨三档**：90 / 75 / 60 Lc ceiling 反解、门槛 4.5——`bare.ink`（对中性最不利面）全档可达；`soft.ink` 的强档 90 在浅色 soft 底上物理不可达（APCA 上限 ~81），按轴端值尽力产出并在报告标注（门槛 4.5 复核为准）——已登记为规格发现，待语言层复核强档的声明底。
+- **状态 = 统一叠墨**：固定 alpha 梯度（浅 8 / 12 / 10 / 4%、深 6 / 10 / 8 / 3%，hover / pressed / selected / disabled），浅黑墨深白墨；不承诺对比度，`state-target` 合同移除；报告新增 `state-overlay` 行（叠墨后配对前景，仅报告）；selected 身份由框内指示物承担；focus 跟 web 原生（core 不产焦点环 token）。
+
+**操作清单（追加）**
+
+11. `tone.*` 的消费点按新矩阵改绑：状态改用 `state.*` 叠墨覆盖层（不再读 `tone.*.*.fill.hover` 等子档）；彩色实心面文字改用 `tone.*.solid.foreground`；柔和底边界改用 `soft.ink.base` 或 `color.line.control`。
+12. seed 清理：删除 `solidTarget` 与 `accent.pull` / `identityBudget` / `stateSteps`；语义族补 `mid`（缺省 60）。
+
 ### 已落（第 3 步 · 对比目标与解算）
 
 **机制变化**

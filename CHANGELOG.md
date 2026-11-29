@@ -2,7 +2,14 @@
 
 ## 未发布（3.0.0 进行中）
 
-模型级重建第 1–3 步（面阶与表面栈 · 色轴与派生函数 · 对比目标与解算）；后续步骤随六步计划收口。
+模型级重建第 1–4 步（面阶与表面栈 · 色轴与派生函数 · 对比目标与解算 · 色族与状态）；后续步骤随六步计划收口。
+
+### Breaking（第 4 步 · 色族、语义色与状态）
+
+- 色族矩阵重造：`tone.<族>` = `solid { fill, foreground }` / `soft { fill, ink }` / `bare { ink, line }`；状态单元移出族矩阵，统一走 `state.*` 叠墨覆盖层。
+- 实心填充按配对前景目标反解（品牌 / 中性 4.5、语义 3.0，方向随模式）；语义锚点 = 浅深切换中点 ±7 L*；seed `solidTarget`、`accent.pull / identityBudget / stateSteps` 退役。
+- 语义 seed 改 `{ hue, mid, chromaFactor? }`；柔和底 = 主色 15% 叠平台面、柔和前景 ≥75 Lc；hover 90/10 规则退役。
+- 状态 = 固定 alpha 梯度（浅 8/12/10/4%、深 6/10/8/3%），不承诺对比度；`state-target` 合同移除，报告新增 `state-overlay` 行；focus 跟 web 原生。
 
 ### Breaking（第 3 步 · 对比目标与解算）
 

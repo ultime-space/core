@@ -22,12 +22,6 @@ export interface ContrastAllow {
 }
 
 export interface AccentSeed {
-  /** 主题色参与度 0–1 */
-  pull: number
-  /** 识别预算（度） */
-  identityBudget: number
-  /** 状态步长（tone） */
-  stateSteps: number[]
   /** 语义色最低感知彩度 */
   chromaFloor: number
   /** 主色与语义色最小色相距离；只报告，不旋转 */
@@ -35,7 +29,12 @@ export interface AccentSeed {
 }
 
 export interface SemanticSeed {
+  /** OKLCH 色相（语义定案整数：29 / 74 / 142）。 */
   hue: number
+  /** 浅深切换中点（CIE L*）；实心面取中点 ±7 L*；缺省 60。 */
+  mid?: number
+  /** 族色彩度系数（彩度 = 色域上限 × 系数）；缺省与色轴同源。 */
+  chromaFactor?: number
 }
 
 /** 墨块三档 alpha（浅 / 深各自声明；§7.2 分块手段，不承诺对比度）。 */
@@ -67,7 +66,6 @@ export interface ColorSeed {
   /** 前景方向：按模式声明，浅色模式通常为 light，深色模式通常为 dark */
   onSide: { light: OnSide; dark: OnSide }
   onColors: { light: string; dark: string }
-  solidTarget: number
   /** 启用的模式；单侧项目只审启用侧 */
   modes: ThemeMode[]
   /** 项目登记的颜色例外 */
@@ -125,8 +123,6 @@ export type DeepPartial<T> = T extends (infer U)[] ? U[] : T extends object ? { 
 
 export type SeedInput = DeepPartial<CoreSeed>
 
-const SEMANTIC_HUES = { danger: 29, warning: 74, success: 142 }
-
 export const DEFAULT_SEED: CoreSeed = {
   color: {
     /* seed 色相口径自 3.0 起为 OKLCH hue；品牌默认取品牌色草案的解（oklch 265）。 */
@@ -135,17 +131,18 @@ export const DEFAULT_SEED: CoreSeed = {
     chromaRatio: 0,
     onSide: { light: 'light', dark: 'dark' },
     onColors: { light: '#FFFFFF', dark: '#000000' },
-    solidTarget: 4.5,
     modes: ['light', 'dark'],
     contrastAllow: [],
     accent: {
-      pull: 1,
-      identityBudget: 2,
-      stateSteps: [3, 6],
       chromaFloor: 0.05,
       hueSeparation: 25,
     },
-    semantics: SEMANTIC_HUES,
+    /* 语义三色：OKLCH 整数色相 + 浅深切换中点（CIE L*）。 */
+    semantics: {
+      danger: { hue: 29, mid: 52 },
+      warning: { hue: 74, mid: 64 },
+      success: { hue: 142, mid: 62 },
+    },
     neutral: { tintHue: null, tintChroma: 0 },
     surface: {
       alpha: {
@@ -271,6 +268,21 @@ export function resolveSeed(input: SeedInput = {}): CoreSeed {
       typeof value === 'number' ? { hue: value } : value,
     ]),
   )
+  for (const key of ['solidTarget']) {
+    const raw = (input as Record<string, unknown>).color as Record<string, unknown> | undefined
+    if (raw && key in raw)
+      throw new Error(`color.${key} 已在 3.0 退役：配对前景按角色定档（品牌 / 中性 4.5、语义 3.0）`)
+  }
+  const rawAccent = rawColor?.accent as Record<string, unknown> | undefined
+  if (rawAccent && typeof rawAccent === 'object') {
+    for (const key of ['pull', 'identityBudget', 'stateSteps']) {
+      if (key in rawAccent) {
+        throw new Error(
+          `color.accent.${key} 已在 3.0 退役：色相不随品牌偏移、状态统一叠墨，品牌只保留 chromaFloor / hueSeparation`,
+        )
+      }
+    }
+  }
   return seed
 }
 
