@@ -48,9 +48,9 @@ export const DEFAULT_SEMANTICS: SemanticsTable = {
     display: 'fs.8',
   },
   border: {
-    subtle: 'color.line.1',
-    default: 'color.line.2',
-    strong: 'color.line.3',
+    subtle: 'color.line.structure',
+    default: 'color.line.control',
+    strong: 'color.line.strong',
   },
   surface: {
     canvas: 'color.surface.canvas',

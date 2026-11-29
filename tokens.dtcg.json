@@ -1388,12 +1388,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.1804,
+              0.1804,
+              0.1804
             ],
-            "alpha": 0.7,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#2E2E2E"
           }
         },
         "dark": {
@@ -1401,12 +1401,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.9373,
+              0.9373,
+              0.9373
             ],
-            "alpha": 0.65,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#EFEFEF"
           }
         },
         "$description": "模式值：light / dark"
@@ -1417,12 +1417,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.3098,
+              0.3098,
+              0.3098
             ],
-            "alpha": 0.65,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#4F4F4F"
           }
         },
         "dark": {
@@ -1430,12 +1430,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.8431,
+              0.8431,
+              0.8431
             ],
-            "alpha": 0.58,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#D7D7D7"
           }
         },
         "$description": "模式值：light / dark"
@@ -1446,12 +1446,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.4745,
+              0.4745,
+              0.4745
             ],
-            "alpha": 0.59,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#797979"
           }
         },
         "dark": {
@@ -1459,12 +1459,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.7451,
+              0.7451,
+              0.7451
             ],
-            "alpha": 0.51,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#BEBEBE"
           }
         },
         "$description": "模式值：light / dark"
@@ -1475,12 +1475,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.6235,
+              0.6235,
+              0.6235
             ],
-            "alpha": 0.35,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#9F9F9F"
           }
         },
         "dark": {
@@ -1488,30 +1488,30 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.3961,
+              0.3961,
+              0.3961
             ],
-            "alpha": 0.35,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#656565"
           }
         },
         "$description": "模式值：light / dark"
       }
     },
     "line": {
-      "1": {
+      "structure": {
         "light": {
           "$type": "color",
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.8667,
+              0.8667,
+              0.8667
             ],
-            "alpha": 0.072,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#DDDDDD"
           }
         },
         "dark": {
@@ -1519,28 +1519,28 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.3373,
+              0.3373,
+              0.3373
             ],
-            "alpha": 0.074,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#565656"
           }
         },
         "$description": "模式值：light / dark"
       },
-      "2": {
+      "control": {
         "light": {
           "$type": "color",
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.7608,
+              0.7608,
+              0.7608
             ],
-            "alpha": 0.164,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#C2C2C2"
           }
         },
         "dark": {
@@ -1548,28 +1548,28 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.4745,
+              0.4745,
+              0.4745
             ],
-            "alpha": 0.148,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#797979"
           }
         },
         "$description": "模式值：light / dark"
       },
-      "3": {
+      "strong": {
         "light": {
           "$type": "color",
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0,
-              0,
-              0
+              0.5725,
+              0.5725,
+              0.5725
             ],
-            "alpha": 0.426,
-            "hex": "#000000"
+            "alpha": 1,
+            "hex": "#929292"
           }
         },
         "dark": {
@@ -1577,12 +1577,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              1,
-              1,
-              1
+              0.5961,
+              0.5961,
+              0.5961
             ],
-            "alpha": 0.342,
-            "hex": "#FFFFFF"
+            "alpha": 1,
+            "hex": "#989898"
           }
         },
         "$description": "模式值：light / dark"

@@ -106,7 +106,8 @@
   },
   "dependencies": {
     "@ultime/cli": "^0.5.1",
-    "@ultime/studio": "^0.4.1"
+    "@ultime/studio": "^0.4.1",
+    "apca-w3": "^0.1.9"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",

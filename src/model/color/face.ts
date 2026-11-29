@@ -107,6 +107,8 @@ export interface FaceSet {
   raised: FaceCarrier
   /** 浮层（声明底 = 平台面；浅封顶平台面，深为平台面 × 级比）。 */
   float: FaceCarrier
+  /** 盖纸面的浮层（声明底 = 纸面；深 `#383838`，是深色模式的最不利面）。 */
+  floatPaper: FaceCarrier
   /** 凹陷（声明底 = 画布；浅为画布 ÷ 级比，深封底画布）。 */
   inset: FaceCarrier
   /** 纸面：独立内容层，不进 chrome 阶梯。 */
@@ -124,6 +126,7 @@ export function deriveFaces(): { light: FaceSet; dark: FaceSet } {
     canvas: lightCanvas,
     raised: solveCarrier(lightRaised, lightCanvas),
     float: solveCarrier(stepFace(lightRaised, 'up'), lightRaised),
+    floatPaper: solveCarrier(stepFace(PAPER_LIGHT, 'up'), PAPER_LIGHT),
     inset: solveCarrier(stepFace(lightCanvas, 'down'), lightCanvas),
     paper: PAPER_LIGHT,
   }
@@ -131,6 +134,7 @@ export function deriveFaces(): { light: FaceSet; dark: FaceSet } {
     canvas: darkCanvas,
     raised: solveCarrier(darkRaised, darkCanvas),
     float: solveCarrier(stepFace(darkRaised, 'up'), darkRaised),
+    floatPaper: solveCarrier(stepFace(PAPER_DARK, 'up'), PAPER_DARK),
     inset: solveCarrier(stepFace(darkCanvas, 'down'), darkCanvas),
     paper: PAPER_DARK,
   }
