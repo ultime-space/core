@@ -15,15 +15,15 @@ import { chromaMax, toOklch } from '../src/model/color/oklch'
 
 const hueDelta = (hue: number, target: number): number => Math.abs(((hue - target + 540) % 360) - 180)
 
-describe('core 3.0 · 色轴与派生函数（§4.2.6）', () => {
-  it('档数 10，角色轴明度曲线按定案取值（浅侧小步、深侧大步）', () => {
+describe('core 3.0 · 色轴与派生函数', () => {
+  it('档数 10，角色轴明度曲线浅侧小步、深侧大步', () => {
     expect(AXIS_STEPS).toBe(10)
     expect(AXIS_L).toEqual([96, 91.5, 87, 82.5, 74.5, 66.5, 58.5, 47.5, 36.5, 26])
     expect(AXIS_CHROMA_FACTOR).toBe(0.8)
     expect(TINT_CHROMA_MAX).toBe(0.02)
   })
 
-  it('语义三色用定案整数色相 29 / 74 / 142', () => {
+  it('语义三色用固定整数色相 29 / 74 / 142', () => {
     expect(SEMANTIC_HUES).toEqual({ danger: 29, warning: 74, success: 142 })
   })
 
@@ -62,7 +62,7 @@ describe('core 3.0 · 色轴与派生函数（§4.2.6）', () => {
     }
   })
 
-  it('五角色轴：accent 由原色驱动、default 为中性轴、语义三色定案色相', () => {
+  it('五角色轴：accent 由原色驱动、default 为中性轴、语义三色固定色相', () => {
     const axes = deriveRoleAxes({ accentHue: 265, tint: { tintHue: 250, tintChroma: 0.02 } })
     expect(Object.keys(axes).sort()).toEqual(['accent', 'danger', 'default', 'success', 'warning'])
     expect(hueDelta(toOklch(axes.accent[4]).hue, 265)).toBeLessThanOrEqual(1)

@@ -1,15 +1,8 @@
 /**
- * contrast.ts — 对比目标与状态叠墨的检查规则（3.0 第 5 步）
- * ---------------------------------------------------------------------------
- * 三条规则放 checks 层（由 @ultime/checks 运行器执行），不进 core 派生：
- *   · contrast-targets：「实测 ≥ 目标（ceiling）」——manifest 报告里破门槛的行升为 error，
- *     低于感知目标但过门槛的行出 warn（复核面与 soft 强档物理上限的预期读数）；
- *   · line-roles：「结构线不得承担控件识别」——控件选择器把 --color-line-structure
- *     用在 border / outline 上即命中（分层口径：结构线只作装饰分隔）；
- *   · state-overlay：「状态叠墨后最坏态配对前景不得破门槛」——报告级（warn，不阻断），
- *     亮品牌 / 太亮填充叠白墨的边界由此浮出，指南给约束。
- *
- * 报告来源是 kernel.json 的 color.report（3.0 感知行带 APCA 读数）。
+ * 对比目标与状态叠墨的检查规则，数据源是 kernel.json 的 color.report：
+ *   · contrast-targets：实测不得低于门槛，低于感知目标出报告；
+ *   · line-roles：结构线不得承担控件识别（分层口径：结构线只作装饰分隔）；
+ *   · state-overlay：叠墨后最坏态配对前景不得破门槛（报告级，不阻断）。
  */
 
 import { RuleConfigError } from './errors'
@@ -47,7 +40,7 @@ function readReport(ctx: { exists(file: string): boolean; read(file: string): st
   return report as ReportRow[]
 }
 
-/** 感知目标行集合（3.0 报告 ID）。 */
+/** 感知目标行集合。 */
 const PERCEPTUAL_IDS = new Set(['ink-contrast', 'line-target', 'tone-ink', 'tone-foreground', 'tone-fill-graphic'])
 
 /** 「实测 ≥ 目标（ceiling）」：破门槛 error、低于感知目标 warn。 */

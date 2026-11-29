@@ -1,13 +1,6 @@
 /**
- * derive.ts — 颜色派生：seed → 画布 / 面阶 / 墨 / 线 / 状态 / 色族矩阵
- * ---------------------------------------------------------------------------
- * 派生链固定：
- *   1. 中性灰 + 画布对称 → 色族与阴影墨的灰阶输入；
- *   2. 面阶 = 极点阶梯（画布 / 平台面两级，级比 1.125；浮层 / 凹陷按声明底另解，纸面独立）；
- *   3. 色族 = 基底色相 → 实心填充按 solidTarget 反解 → 软底 / 描边 / 墨；
- *   4. 墨与线按声明底反解 alpha，目标是设计值；
- *   5. 模式成对输出：同一名字在 light / dark 下两个值。
- *
+ * 颜色派生：seed → 面阶 / 墨 / 线 / 状态 / 色族矩阵 / 报告。
+ * 模式成对输出：同一名字在 light / dark 下两个值。
  * 本文件只产出平台无关的颜色值；载体语法在 exporters。
  */
 
@@ -19,24 +12,17 @@ import { AXIS_CHROMA_FACTOR, AXIS_L, deriveRoleAxes, okL, type AxisRole } from '
 import { FACE_LEVEL_RATIO, FACE_RATIO_BAND, deriveFaces, POLE_DARK_LSTAR, type FaceCarrier, type FaceSet } from './face'
 import { neutralAxisPath, apcaLc, solveFill, solveInk, type AxisPath } from './solve'
 import { FAMILY_INK_TARGETS, INK_TARGETS, LINE_TARGETS, PAIR_FOREGROUND, STATE_OVERLAY, type LineStep } from './targets'
-/* ==========================================================================
-   1. 基础工具
-   ========================================================================== */
-
 function toneColor(tone: number, hue: number, chromaRatio: number): string {
   const max = chromaMax(tone, hue)
   return fromOklch(tone, Math.min(chromaRatio * max, max), hue)
 }
 
-/* ==========================================================================
-   2. 色族（§4.4.2：底 solid / soft / bare × 用途 fill / ink / line）
-   ==========================================================================
- * fill 按配对前景目标反解（品牌 / 中性 4.5、语义 3.0；方向随模式，不随族翻转），
- *     图元 3:1（对画布）随扫描一起满足；语义锚点 = 浅深切换中点 ±7 L*。
- * soft = 主色 15% 叠所在表面（平台面）；柔和前景 = 族墨 base 档（soft 底 ≥75 Lc）。
- * 族墨三档 = 90 / 75 / 60 Lc ceiling 反解（soft 底、门槛 4.5）；色族墨一律实色。
- * bare 墨 / 线在族色相路径上对中性面反解（墨 90 / 75 / 60 对最不利面、线 15 / 30 / 45 锚平台面）。
- * 状态 = 统一叠墨（固定 alpha 梯度，见 state 段），不进族矩阵；hover 90/10 规则退役。 */
+/**
+ * 色族矩阵（底 solid / soft / bare × 用途 fill / ink / line）：
+ * fill 按配对前景目标反解、图元 3:1（对画布）随扫描满足；soft = 主色 15% 叠平台面，
+ * 柔和前景 = 族墨 base 档；族墨三档 / bare 墨线 = ceiling 反解的实色；
+ * 状态不进族矩阵（统一叠墨，见 state 段）。
+ */
 
 /** 色族一个模式的解。 */
 export interface FamilyMode {
@@ -186,7 +172,7 @@ function deriveFamily({
 }
 
 /* ==========================================================================
-   3. 矩阵与报告
+   矩阵与报告
    ========================================================================== */
 
 export type ReportLevel = 'pass' | 'warn' | 'deviation' | 'unverified'
@@ -290,7 +276,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     throw new Error('color.onSide 必须是 { light, dark }；0.4.0 起不再接受字符串 / auto')
   }
 
-  /* seed 色相口径自 3.0 起为 OKLCH hue；品牌锚点明度 = lightness × 100。 */
+  /* seed 色相按 OKLCH hue；品牌锚点明度 = lightness × 100。 */
   const accentTone = clamp(seed.lightness * 100, 0, 100)
   const accentHue = seed.primaryHue
 
@@ -305,10 +291,6 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     return result.family
   }
 
-  /* 面阶：极点阶梯取代 faceContrast 比值（2026-11-30 定案）。
-   * 画布由极点产出（浅 = 白极 ÷ 级比，深 = 黑极）；seed 的 canvasLight / canvasDark、
-   * faceContrast 与 alpha 面层档不再参与解算，随第 3 步目标体系一起退役。
-   * 面 = 合成读数（规范值）+ 两种载体：alpha 叠声明底（默认）与实色读数（同一解算）。 */
   const faceSet = deriveFaces()
   const canvasLight = faceSet.light.canvas
   const canvasDark = faceSet.dark.canvas
@@ -364,8 +346,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     },
   }
 
-  /* 墨：规范值 = 中性轴上实色，对最不利面（浅 = 画布 / 深 = 盖纸面浮层）ceiling 反解；
-   * 门槛另在实测极值面上复核（浅最暗 = 凹陷 / 深最亮 = 盖纸面浮层，按实际面栈取，§4.3.2）。 */
+  /* 墨：对最不利面反解；门槛在实测极值面上复核（按实际面栈取最暗 / 最亮）。 */
   const inkPath = neutralAxisPath(seed.neutral)
   const ink = Object.fromEntries(
     (['primary', 'secondary', 'tertiary', 'disabled'] as const).map((level) => [
@@ -393,7 +374,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     ]),
   ) as Record<'primary' | 'secondary' | 'tertiary' | 'disabled', ModeValue<ColorValue>>
 
-  /* 线：锚定平台面（浅 #FBFBFB / 深 #191919）；规范值 = 中性轴上实色，感知目标 ceiling 反解。 */
+  /* 线：锚定平台面，感知目标反解。 */
   const line = Object.fromEntries(
     (['structure', 'control', 'strong'] as const).map((step) => [
       step,
@@ -404,8 +385,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     ]),
   ) as Record<LineStep, ModeValue<ColorValue>>
 
-  /* 色族：品牌 / 中性 / 语义三色按同一规则派生（§4.4.2）；中性族填充 = 中性轴墨值。
-   * 语义锚点 = 浅深切换中点 ±7 L*；配对前景品牌 / 中性 4.5、语义 3.0（方向随模式）。 */
+  /* 色族：中性族填充 = 中性轴墨值；语义锚点 = 浅深切换中点 ±7 L*。 */
   const familyContext = {
     onSide,
     onColors: seed.onColors,
@@ -463,8 +443,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     )
   }
 
-  /* 状态 = 统一叠墨（§4.4.3）：固定 alpha 梯度、方向随模式（浅黑墨 / 深白墨），
-   * 不承诺对比度（最坏态只报告）；selected 身份由框内指示物承担；focus 跟 web 原生。 */
+  /* 状态 = 统一叠墨：固定 alpha 梯度、方向随模式，不承诺对比度（最坏态只报告）。 */
   const stateInkHex = { light: '#000000', dark: '#FFFFFF' }
   const state = {
     hover: mode(
@@ -678,7 +657,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     }
   }
 
-  /* 状态叠墨最坏态：叠墨后配对前景只报告、不承诺（§4.4.3）。 */
+  /* 状态叠墨最坏态：叠墨后配对前景只报告、不承诺。 */
   for (const mode of ['light', 'dark'] as const) {
     if (!enabled.has(mode)) continue
     const stateInk = mode === 'light' ? '#000000' : '#FFFFFF'
