@@ -2,8 +2,8 @@
  * derive.ts — 颜色派生：seed → 画布 / 面阶 / 墨 / 线 / 状态 / 色族矩阵
  * ---------------------------------------------------------------------------
  * 派生链固定：
- *   1. 中性灰 + 画布对称 → 画布；
- *   2. 面阶 = 画布 + tint，按面对画布的目标反解 alpha；
+ *   1. 中性灰 + 画布对称 → 色族与阴影墨的灰阶输入；
+ *   2. 面阶 = 极点阶梯（画布 / 平台面两级，级比 1.125；浮层 / 凹陷按声明底另解，纸面独立）；
  *   3. 色族 = 基底色相 → 实心填充按 solidTarget 反解 → 软底 / 描边 / 墨；
  *   4. 墨与线按声明底反解 alpha，目标是设计值；
  *   5. 模式成对输出：同一名字在 light / dark 下两个值。
@@ -31,7 +31,8 @@ import {
   solveToneAgainst,
 } from './math'
 import { chromaMax, fromOklch, toOklch } from './oklch'
-import { CANVAS_STEPS, ladderCurve, neutralRamps, symmetricCanvasCurve, type NeutralRamp } from './ramp'
+import { ladderCurve, neutralRamps, symmetricCanvasCurve, type NeutralRamp } from './ramp'
+import { FACE_LEVEL_RATIO, FACE_RATIO_BAND, deriveFaces, type FaceCarrier } from './face'
 import { FOREGROUND_TARGET, INK_TARGETS, LINE_TARGETS, STATE_TARGETS, TONE_TARGETS, type LineStep } from './targets'
 
 /* ==========================================================================
@@ -379,11 +380,28 @@ export interface ColorReportRow {
   tolerance?: number
 }
 
+/**
+ * 半透明面的双载体：alpha 叠声明底（默认绑定，半透明保留）与实色读数
+ * （合成读数，同一解算的实色形态，不是第二套值）。
+ */
+export interface FaceValue {
+  alpha: ModeValue<ColorValue>
+  solid: ModeValue<ColorValue>
+  /** 声明底 token 路径：alpha 载体的合成基准。 */
+  base: string
+}
+
 export interface SurfaceValues {
+  /** 画布（L0，不透明；极点阶梯产出）。 */
   canvas: ModeValue<ColorValue>
-  raised: ModeValue<ColorValue>
-  float: ModeValue<ColorValue>
-  inset: ModeValue<ColorValue>
+  /** 纸面：独立内容层，不进 chrome 阶梯。 */
+  paper: ModeValue<ColorValue>
+  /** 平台面（声明底 = 画布）。 */
+  raised: FaceValue
+  /** 浮层（声明底 = 平台面）。 */
+  float: FaceValue
+  /** 凹陷（声明底 = 画布）。 */
+  inset: FaceValue
   block: {
     weak: ModeValue<ColorValue>
     base: ModeValue<ColorValue>
@@ -512,17 +530,6 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     )
   }
 
-  const resolveCanvas = (value: string, fallback: number, ramp: NeutralRamp, label: string): string => {
-    if (typeof value === 'string' && value.startsWith('neutral.')) {
-      const step = Number(value.slice('neutral.'.length))
-      if (ramp[step] == null) throw new Error(`档位缺口：${label} 引用了不存在的 neutral.${step}`)
-      return ramp[step]
-    }
-    return value ?? ramp[fallback]
-  }
-  const canvasLight = resolveCanvas(surfaceSeed.canvasLight, CANVAS_STEPS.light, ramps.light, 'surface.canvasLight')
-  const canvasDark = resolveCanvas(surfaceSeed.canvasDark, CANVAS_STEPS.dark, ramps.dark, 'surface.canvasDark')
-
   const onSide = seed.onSide
   const accentOptions = {
     onSide,
@@ -581,30 +588,22 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     )
   }
 
-  /* 表面 tint 与面阶：抬升变亮、下沉变暗，两模式各自反解 alpha。 */
+  /* 面阶：极点阶梯取代 faceContrast 比值（2026-11-30 定案）。
+   * 画布由极点产出（浅 = 白极 ÷ 级比，深 = 黑极）；seed 的 canvasLight / canvasDark、
+   * faceContrast 与 alpha 面层档不再参与解算，随第 3 步目标体系一起退役。
+   * 面 = 合成读数（规范值）+ 两种载体：alpha 叠声明底（默认）与实色读数（同一解算）。 */
   const primaryBase = families.primary.light.base
   const primaryDarkBase = families.primary.dark.base
-  const tintLight = surfaceSeed.themeMix > 0 ? mixWhite(primaryBase, 1 - surfaceSeed.themeMix) : surfaceSeed.tintLight
-  const tintDark = surfaceSeed.themeMix > 0 ? mixBlack(primaryDarkBase, 1 - surfaceSeed.themeMix) : surfaceSeed.tintDark
-  const alphaLight = { ...surfaceSeed.alpha.light }
-  const alphaDark = { ...surfaceSeed.alpha.dark }
-  if (surfaceSeed.faceContrast) {
-    const target = surfaceSeed.faceContrast
-    if (target.card != null) {
-      alphaLight.card = solveCoverage(tintLight, canvasLight, target.card)
-      alphaDark.card = solveCoverage(tintDark, canvasDark, target.card)
-    }
-    if (target.float != null) {
-      alphaLight.float = solveCoverage(tintLight, canvasLight, target.float)
-      alphaDark.float = solveCoverage(tintDark, canvasDark, target.float)
-    }
-    if (target.sunken != null) {
-      alphaLight.sunken = solveCoverage('#000000', canvasLight, target.sunken)
-      alphaDark.sunken = solveCoverage('#000000', canvasDark, target.sunken)
-    }
-  }
-  const controlBgLight = composite(tintLight, alphaLight.card, canvasLight)
-  const controlBgDark = composite(tintDark, alphaDark.card, canvasDark)
+  const faceSet = deriveFaces()
+  const canvasLight = faceSet.light.canvas
+  const canvasDark = faceSet.dark.canvas
+  const faceValue = (light: FaceCarrier, dark: FaceCarrier, base: string): FaceValue => ({
+    alpha: mode(rgbaValue(light.ink, light.alpha), rgbaValue(dark.ink, dark.alpha)),
+    solid: mode(color(light.reading), color(dark.reading)),
+    base,
+  })
+  const controlBgLight = faceSet.light.raised.reading
+  const controlBgDark = faceSet.dark.raised.reading
 
   /* 强档：对控件面 3:1；浅深各一次。 */
   for (const family of Object.values(families)) {
@@ -614,9 +613,10 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
 
   const surface: SurfaceValues = {
     canvas: mode(color(canvasLight), color(canvasDark)),
-    raised: mode(rgbaValue(tintLight, alphaLight.card), rgbaValue(tintDark, alphaDark.card)),
-    float: mode(rgbaValue(tintLight, alphaLight.float), rgbaValue(tintDark, alphaDark.float)),
-    inset: mode(rgbaValue('#000000', alphaLight.sunken), rgbaValue('#000000', alphaDark.sunken)),
+    paper: mode(color(faceSet.light.paper), color(faceSet.dark.paper)),
+    raised: faceValue(faceSet.light.raised, faceSet.dark.raised, 'color.surface.canvas'),
+    float: faceValue(faceSet.light.float, faceSet.dark.float, 'color.surface.raised.solid'),
+    inset: faceValue(faceSet.light.inset, faceSet.dark.inset, 'color.surface.canvas'),
     block: {
       weak: mode(
         rgbaValue('#000000', surfaceSeed.alpha.light.blockLight),
@@ -637,17 +637,12 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   const inkHex = { light: '#000000', dark: '#FFFFFF' }
   const faces = {
     light: [
-      canvasLight,
-      controlBgLight,
-      composite(tintLight, alphaLight.float, canvasLight),
-      composite('#000000', alphaLight.sunken, canvasLight),
+      faceSet.light.canvas,
+      faceSet.light.raised.reading,
+      faceSet.light.float.reading,
+      faceSet.light.inset.reading,
     ],
-    dark: [
-      canvasDark,
-      controlBgDark,
-      composite(tintDark, alphaDark.float, canvasDark),
-      composite('#000000', alphaDark.sunken, canvasDark),
-    ],
+    dark: [faceSet.dark.canvas, faceSet.dark.raised.reading, faceSet.dark.float.reading, faceSet.dark.inset.reading],
   }
   const inkNeed = INK_TARGETS
   const inkAlpha = { light: {} as Record<string, number>, dark: {} as Record<string, number> }
@@ -754,27 +749,38 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   for (const mode of ['light', 'dark'] as const) {
     if (!enabled.has(mode)) continue
     const canvas = mode === 'light' ? canvasLight : canvasDark
-    const surfaces: Array<[string, string]> = [
-      [
-        'surface.raised',
-        composite(mode === 'light' ? tintLight : tintDark, (mode === 'light' ? alphaLight : alphaDark).card, canvas),
-      ],
-      [
-        'surface.float',
-        composite(mode === 'light' ? tintLight : tintDark, (mode === 'light' ? alphaLight : alphaDark).float, canvas),
-      ],
-      ['surface.inset', composite('#000000', (mode === 'light' ? alphaLight : alphaDark).sunken, canvas)],
+    const faceRows: Array<[string, string, string]> = [
+      ['surface.raised', faceSet[mode].raised.reading, faceSet[mode].canvas],
+      ['surface.float', faceSet[mode].float.reading, faceSet[mode].raised.reading],
+      ['surface.inset', faceSet[mode].inset.reading, faceSet[mode].canvas],
     ]
-    for (const [name, hex] of surfaces) {
-      const target = name.endsWith('raised') ? TONE_TARGETS.soft : name.endsWith('float') ? 1.14 : 1.07
+    for (const [name, hex, base] of faceRows) {
+      const against = name === 'surface.float' ? 'surface.raised' : 'surface.canvas'
+      if (hex === base) {
+        /* 封顶 / 封底：读数与声明底重合，级比承诺由封顶规则承担。 */
+        report.push({
+          id: 'surface-target',
+          token: name,
+          against,
+          ratio: 1,
+          need: FACE_LEVEL_RATIO,
+          target: FACE_LEVEL_RATIO,
+          floor: FACE_LEVEL_RATIO - FACE_RATIO_BAND,
+          level: 'pass',
+          mode,
+          pair: `${name} @ ${against}`,
+          reason: name === 'surface.float' ? '浅封顶平台面' : '深封底画布',
+        })
+        continue
+      }
       push({
         id: 'surface-target',
         token: name,
-        against: 'surface.canvas',
-        ratio: +contrast(hex, canvas).toFixed(2),
-        target,
-        floor: target - 0.03,
-        tolerance: 0.03,
+        against,
+        ratio: +contrast(hex, base).toFixed(2),
+        target: FACE_LEVEL_RATIO,
+        floor: FACE_LEVEL_RATIO - FACE_RATIO_BAND,
+        tolerance: FACE_RATIO_BAND,
         mode,
       })
     }
@@ -794,7 +800,10 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
       })
     }
 
-    const inkFaces: Array<[string, string]> = [['surface.canvas', canvas], ...surfaces]
+    const inkFaces: Array<[string, string]> = [
+      ['surface.canvas', canvas],
+      ...faceRows.map(([name, hex]) => [name, hex] as [string, string]),
+    ]
     for (const level of ['primary', 'secondary', 'tertiary', 'disabled'] as const) {
       const alpha = (mode === 'light' ? inkAlpha.light : inkAlpha.dark)[level]
       const hex = mode === 'light' ? inkHex.light : inkHex.dark

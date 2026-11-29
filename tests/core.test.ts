@@ -74,21 +74,22 @@ describe('core · seed 与派生', () => {
 })
 
 describe('core · 颜色与光影', () => {
-  it('画布不透明，面阶是半透明模式值', () => {
+  it('画布不透明，面阶是双载体模式值', () => {
     const canvas = result.color.tree.surface.canvas
     expect(canvas.light.alpha).toBe(1)
     expect(canvas.dark.alpha).toBe(1)
     expect(canvas.light.hex).toMatch(/^#[0-9A-F]{6}$/)
 
     const raised = result.color.tree.surface.raised
-    expect(raised.light.alpha).toBeLessThan(1)
-    expect(raised.dark.alpha).toBeLessThan(1)
+    expect(raised.alpha.light.alpha).toBeLessThan(1)
+    expect(raised.alpha.dark.alpha).toBeLessThan(1)
+    expect(raised.solid.light.alpha).toBe(1)
+    expect(raised.solid.dark.alpha).toBe(1)
   })
 
-  it('画布两端取有极性的比值：浅端靠白、深端离黑', () => {
-    expect(DEFAULT_SEED.color.surface.canvasSymmetry).toEqual({ light: 1.12, dark: 1.28 })
-    expect(result.color.tree.surface.canvas.light.hex).toBe('#F2F2F2')
-    expect(result.color.tree.surface.canvas.dark.hex).toBe('#202020')
+  it('画布由极点阶梯产出：浅 = 白极 ÷ 级比，深 = 黑极', () => {
+    expect(result.color.tree.surface.canvas.light.hex).toBe('#EEEEEE')
+    expect(result.color.tree.surface.canvas.dark.hex).toBe('#0B0B0B')
 
     const surfaces = result.contracts.rows.filter((row) => row.id === 'color/surface-target')
     expect(surfaces).toHaveLength(6)
@@ -241,7 +242,7 @@ describe('core · 合同与出口', () => {
 
   it('CSS 出口：light-dark 一条 + color-scheme 开关 + reduce 覆盖', () => {
     const css = treeToCss(result)
-    expect(css).toContain('--color-surface-canvas: light-dark(#F2F2F2, #202020);')
+    expect(css).toContain('--color-surface-canvas: light-dark(#EEEEEE, #0B0B0B);')
     expect(css).toContain('color-scheme: light dark;')
     expect(css).toContain('[data-color-mode="light"]')
     expect(css).toContain('[data-color-mode="dark"]')

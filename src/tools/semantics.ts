@@ -54,8 +54,9 @@ export const DEFAULT_SEMANTICS: SemanticsTable = {
   },
   surface: {
     canvas: 'color.surface.canvas',
-    card: 'color.surface.raised',
-    overlay: 'color.surface.float',
+    paper: 'color.surface.paper',
+    card: 'color.surface.raised.alpha',
+    overlay: 'color.surface.float.alpha',
   },
   ink: {
     primary: 'color.ink.primary',

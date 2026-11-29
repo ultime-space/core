@@ -14,11 +14,14 @@ describe('core 1.0 · manifest tiers', () => {
     expect(manifest.tiers).not.toHaveProperty('roles')
   })
 
-  it('surface 只列层级原料，不列 block / 语义角色', () => {
+  it('surface 只列层级原料，不列 block / 声明底引用 / 语义角色', () => {
     expect(manifest.tiers.surface).toContain('color.surface.canvas')
-    expect(manifest.tiers.surface).toContain('color.surface.float')
-    expect(manifest.tiers.surface).toContain('color.surface.inset')
-    expect(manifest.tiers.surface).toContain('color.surface.raised')
+    expect(manifest.tiers.surface).toContain('color.surface.paper')
+    expect(manifest.tiers.surface).toContain('color.surface.float.alpha')
+    expect(manifest.tiers.surface).toContain('color.surface.float.solid')
+    expect(manifest.tiers.surface).toContain('color.surface.inset.alpha')
+    expect(manifest.tiers.surface).toContain('color.surface.raised.alpha')
+    expect(manifest.tiers.surface).not.toContain('color.surface.float.base')
     expect(manifest.tiers.surface).not.toContain('color.surface.block.base')
     expect(manifest.tiers.surface).not.toContain('surface.overlay')
   })

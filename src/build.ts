@@ -5,7 +5,7 @@
  * 构建、配置器、CLI 共用这一份；产物的值不在这里二次加工。
  */
 
-import { deriveColor, type ColorResult } from './model/color/derive'
+import { deriveColor, type ColorResult, type FaceValue } from './model/color/derive'
 import { deriveLight, type LightResult, type LightSolveInput, type LightSolveResult } from './model/light'
 import { deriveMotion, type MotionResult } from './model/motion'
 import { deriveSkeleton, type SkeletonResult } from './model/skeleton'
@@ -35,6 +35,36 @@ function colorNodes(value: unknown): Node {
   if (isModeValue(value)) return token('color', value as ModeValue<ColorValue>)
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, child]) => [key, colorNodes(child)]),
+  )
+}
+
+/**
+ * 表面子树：单值面（画布 / 纸面）直接落 token；半透明面落成
+ * `alpha`（默认载体）+ `solid`（实色读数）+ `base`（声明底引用）三件。
+ */
+function surfaceNodes(surface: ColorResult['tree']['surface']): Node {
+  return Object.fromEntries(
+    Object.entries(surface).map(([name, value]) => {
+      if (
+        value &&
+        typeof value === 'object' &&
+        !isModeValue(value) &&
+        'alpha' in value &&
+        'solid' in value &&
+        'base' in value
+      ) {
+        const face = value as unknown as FaceValue
+        return [
+          name,
+          {
+            alpha: token('color', face.alpha, '默认载体：alpha 叠声明底，半透明保留'),
+            solid: token('color', face.solid, '实色读数 = 合成读数（规范值），同一解算的实色形态'),
+            base: token('string', face.base, '声明底：alpha 载体的合成基准'),
+          },
+        ]
+      }
+      return [name, colorNodes(value)]
+    }),
   )
 }
 
@@ -69,7 +99,7 @@ export function buildCore(input: SeedInput = {}): CoreResult {
   const tree: Group = {
     ...skeleton.tree,
     color: {
-      surface: colorNodes(color.tree.surface),
+      surface: surfaceNodes(color.tree.surface),
       ink: colorNodes(color.tree.ink),
       line: colorNodes(color.tree.line),
       tone: colorNodes(color.tree.tone),
@@ -120,8 +150,12 @@ function buildTiers(tree: Group): Record<string, string[]> {
       add('motion', path)
       return
     }
-    if (top === 'color' && second === 'surface' && third && ['canvas', 'raised', 'inset', 'float'].includes(third)) {
-      add('surface', path)
+    if (top === 'color' && second === 'surface' && third) {
+      const fourth = path[3]
+      const plain = (third === 'canvas' || third === 'paper') && !fourth
+      const face =
+        (third === 'raised' || third === 'float' || third === 'inset') && (fourth === 'alpha' || fourth === 'solid')
+      if (plain || face) add('surface', path)
     }
   })
   for (const list of Object.values(tiers)) {

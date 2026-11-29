@@ -4,7 +4,36 @@
 > 适用版本：`@ultime/core` 2.0.x
 > 关系：变更摘要见 [CHANGELOG](./CHANGELOG.md)，架构与出口见 [README](./README.md)，机检规则见 [CHECKS](./CHECKS.md)（运行器为 [`@ultime/checks`](https://www.npmjs.com/package/@ultime/checks)）。
 
-## 一、1.0.x → 2.0：深浅模式与语义色收敛
+## 一、2.0.x → 3.0：面阶模型级重建（进行中）
+
+> 3.0.0 按六步计划逐步落地（面阶 → 色轴 → 解算 → 色族与状态 → 检查 → 发版）；本节随导出面变动同步更新，发版前收口。
+
+### 已落（第 1 步 · 面阶与表面栈）
+
+**机制变化**
+
+- 面阶解算改为**极点阶梯**（surface §7.1 定案）：画布 / 平台面两级、级比 1.125，极点余量取可用带一半（白 `#FBFBFB` / 黑 `#0B0B0B`）；浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）、平面 = 声明底；纸面独立（浅 `#FFF` / 深 `#303030`），不进 chrome 阶梯。`faceContrast` 比值阶梯与 `SURFACE_TARGETS` 目标不再参与面阶解算（导出随第 3 步目标体系一起删除）。
+- 面 = **合成读数（规范值）+ 两种载体**：默认 alpha 叠声明底（半透明保留），语义组合层可改绑实色读数（同一解算的实色形态，不是第二套值）。
+- seed 的 `canvasLight` / `canvasDark` / `canvasSymmetry` / `tintLight` / `tintDark` / `themeMix` 与 `alpha.light/dark` 的 `card` / `float` / `sunken` 档不再参与解算（画布改由极点产出）；字段仍在 seed 里接受，退役批次随第 3 步确定。
+
+**树形变化**
+
+| 2.0.x | 3.0 | 处理 |
+|---|---|---|
+| `color.surface.raised` / `float` / `inset`（单 color token） | `color.surface.<面>.alpha` / `.solid` / `.base` 三件 | 消费点改绑 `.alpha`（默认）或 `.solid`（实色）；`.base` 是声明底引用，不进 tiers |
+| `color.surface.canvas` | 不变（仍是不透明单值，值改由极点产出） | 无需改名，核对读数 |
+| — | `color.surface.paper`（新增，浅 `#FFF` / 深 `#303030`） | 需要内容层纸面的消费点改用新路径 |
+| 语义表 `surface.card → color.surface.raised` | `surface.card → color.surface.raised.alpha`；新增 `surface.paper` | 语义表默认绑定 alpha 载体；玻璃风格改绑 `.solid` 由项目语义表覆盖 |
+| `kernel.json.tiers.surface` | 面路径变为 `.alpha` / `.solid` 子路径（`base` 引用不进 tiers） | 机检 allowlist 按 `kernel.json.tiers` 重新生成 |
+
+**操作清单**
+
+1. 全局搜索 `color.surface.raised` / `color.surface.float` / `color.surface.inset`（含 `--color-surface-raised` 等变量）：按用途改绑 `.alpha`（默认载体）或 `.solid`（实色读数）。
+2. 需要纸面的消费点改用 `color.surface.paper`。
+3. seed 里已无效的面阶字段（`faceContrast`、`alpha.*.card/float/sunken`、`canvasLight` / `canvasDark` / `canvasSymmetry` / `tint*` / `themeMix`）可先移除；3.0.0 收口时这些键将报错或删除。
+4. 重跑构建更新产物；机检按新 `tiers` 重跑。
+
+## 二、1.0.x → 2.0：深浅模式与语义色收敛
 
 **机制变化**
 

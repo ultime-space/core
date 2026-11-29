@@ -11,8 +11,8 @@ describe('core 1.0 · 面层级命名', () => {
     expect(surface.root).toBeUndefined()
   })
 
-  it('语义角色 overlay 映射到 color.surface.float', () => {
-    expect(DEFAULT_SEMANTICS.surface.overlay).toBe('color.surface.float')
+  it('语义角色 overlay 默认绑定浮层的 alpha 载体', () => {
+    expect(DEFAULT_SEMANTICS.surface.overlay).toBe('color.surface.float.alpha')
   })
 
   it('旧面阶 seed 键在 1.0 报错', () => {
