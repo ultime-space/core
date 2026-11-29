@@ -2,9 +2,16 @@
 
 ## 未发布（3.0.0 进行中）
 
-模型级重建第 1 步（面阶与表面栈）；后续步骤见 `docs/roadmap/core/README.md`，发版随六步收口。
+模型级重建第 1–2 步（面阶与表面栈 · 色轴与派生函数）；后续步骤随六步计划收口。
 
-### Breaking
+### Breaking（第 2 步 · 色轴）
+
+- 新增色轴模型：原色值 + 10 档派生函数（角色轴 CIE L\* 曲线、中性轴极点之间等 L\*、彩度 = 色域上限 × 系数 × 包络）；官方产物五轴全量预生成进 `color.axis` 档位段（`accent` / `default` / `success` / `warning` / `danger` × 1–10）。
+- seed 色相口径改为 OKLCH hue；语义三色定案为 29 / 74 / 142（警告从纯橙改琥珀），品牌默认 265。
+- 中性偏色改 tint 参数（`tintHue` + `tintChroma`，上限 0.02、两侧同 hue、极点自动收）；旧中性配方 / 温度 / 档差模型（`STEP_RATIOS`、`ladderCurve`、`canvasSymmetry`、12 档 tone 曲线）整体退役，墨族与阴影墨改由中性轴供值。
+- seed 面层字段退役：`canvasLight` / `canvasDark` / `canvasSymmetry` / `faceContrast` / `tint*` / `themeMix` / `alpha.*.card|float|sunken`；退役键构建期报错。
+
+### Breaking（第 1 步 · 面阶）
 
 - 面阶解算改为极点阶梯：画布 / 平台面两级、级比 1.125、极点余量取可用带一半（白 `#FBFBFB` / 黑 `#0B0B0B`）；浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）；纸面独立（浅 `#FFF` / 深 `#303030`）。`faceContrast` / `SURFACE_TARGETS` 不再参与面阶解算（导出随第 3 步目标体系退役）。
 - `color.surface.raised` / `float` / `inset` 从单 color token 变为 `alpha`（默认载体）+ `solid`（实色读数）+ `base`（声明底引用）三件；面 = 合成读数（规范值）+ 双载体，实色是同一解算的实色形态，不是第二套值。

@@ -3,9 +3,11 @@
   // 真源是「这份 seed + 引擎」；tokens.* 是派生快照，不要手改生成物。
 
   "color": {
-    "primaryHue": 222,
+    // seed 色相口径自 3.0 起为 OKLCH hue；品牌默认取品牌色草案的解（oklch 265）
+    "primaryHue": 265,
     // 0 = 墨色主色（默认）；>0 时主色承载品牌身份
     "chromaRatio": 0,
+    // 锚点明度（OKLCH tone 0–1）
     "lightness": 0.67,
     "onSide": { "light": "light", "dark": "dark" },
     "onColors": { "light": "#FFFFFF", "dark": "#000000" },
@@ -13,29 +15,28 @@
     "modes": ["light", "dark"],
     "contrastAllow": [],
 
-    // 色族只给基底色相；明度由 4.5:1 反解，彩度取色域上限 × 系数
+    // 语义三色用定案整数色相（OKLCH）：危险 29 / 警告 74 琥珀 / 成功 142；
+    // 色族开放扩展，需要额外语义族的项目自行声明 OKLCH 色相
     "semantics": {
-      "danger": 0,
-      "warning": 30,
-      "success": 150
+      "danger": 29,
+      "warning": 74,
+      "success": 142
     },
 
+    // 中性轴 tint 偏色：两侧同 hue、彩度上限 0.02；null = 真中性
+    // （Element 式偏蓝中性即 { "tintHue": 250, "tintChroma": 0.02 }）
     "neutral": {
-      "preset": "neutral",
-      "fromTheme": { "chromaShare": 0 },
-      "stepRatio": "functional"
+      "tintHue": null,
+      "tintChroma": 0
     },
 
+    // 面阶由极点阶梯派生（画布 / 平台面两级，级比 1.125），不进 seed；
+    // seed 只保留墨块三档 alpha 与遮罩
     "surface": {
-      "canvasLight": "neutral.100",
-      "canvasDark": "neutral.950",
-      // 两端各自到极点取比值：浅端更靠白、深端离开黑；平均仍为 1.20
-      "canvasSymmetry": { "light": 1.12, "dark": 1.28 },
-      // 面阶目标：面对画布
-      "faceContrast": { "card": 1.1, "float": 1.14, "sunken": 1.07 },
-      "tintLight": "#FFFFFF",
-      "tintDark": "#FFFFFF",
-      "themeMix": 0,
+      "alpha": {
+        "light": { "block": 0.08, "blockLight": 0.04, "blockStrong": 0.12 },
+        "dark": { "block": 0.35, "blockLight": 0.22, "blockStrong": 0.45 }
+      },
       "scrimAlpha": 0.42
     }
   },

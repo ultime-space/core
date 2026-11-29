@@ -15,8 +15,8 @@ describe('core 1.0 · 面层级命名', () => {
     expect(DEFAULT_SEMANTICS.surface.overlay).toBe('color.surface.float.alpha')
   })
 
-  it('旧面阶 seed 键在 1.0 报错', () => {
-    expect(() => buildCore({ color: { surface: { faceContrast: { overlay: 1.14 } } } } as any)).toThrow(/float/)
+  it('旧面阶 seed 键报错：faceContrast 在 3.0 退役，alpha.overlay 沿用 1.0 的 float 提示', () => {
+    expect(() => buildCore({ color: { surface: { faceContrast: { overlay: 1.14 } } } } as any)).toThrow(/退役/)
     expect(() => buildCore({ color: { surface: { alpha: { light: { overlay: 0.84 } } } } } as any)).toThrow(/float/)
   })
 })

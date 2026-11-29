@@ -18,7 +18,6 @@ import {
   clamp,
   composite,
   contrast,
-  hslToRgb,
   mix,
   mixBlack,
   mixWhite,
@@ -31,10 +30,9 @@ import {
   solveToneAgainst,
 } from './math'
 import { chromaMax, fromOklch, toOklch } from './oklch'
-import { ladderCurve, neutralRamps, symmetricCanvasCurve, type NeutralRamp } from './ramp'
+import { deriveRoleAxes, type AxisRole } from './axis'
 import { FACE_LEVEL_RATIO, FACE_RATIO_BAND, deriveFaces, type FaceCarrier } from './face'
 import { FOREGROUND_TARGET, INK_TARGETS, LINE_TARGETS, STATE_TARGETS, TONE_TARGETS, type LineStep } from './targets'
-
 /* ==========================================================================
    1. 基础工具
    ========================================================================== */
@@ -316,15 +314,16 @@ function deriveAccentFamily({
   }
 }
 
-/** 墨色主色族：主色取灰阶最深 / 最浅档，与中性面同源。 */
+/** 墨色主色族：主色取中性轴两端档，与中性面同源。 */
 function inkFamily({
-  neutralLight,
-  neutralDark,
+  axisLight,
+  axisDark,
   onSide,
   onColors,
 }: {
-  neutralLight: NeutralRamp
-  neutralDark: NeutralRamp
+  /** 中性轴（浅端取最深档、深端取最浅档）。 */
+  axisLight: string
+  axisDark: string
   onSide: { light: 'light' | 'dark'; dark: 'light' | 'dark' }
   onColors: { light: string; dark: string }
 }): Family {
@@ -347,8 +346,8 @@ function inkFamily({
   }
   return {
     name: 'primary',
-    light: make('light', neutralLight[900]),
-    dark: make('dark', neutralDark[100]),
+    light: make('light', axisLight),
+    dark: make('dark', axisDark),
     meta: { hue: 0, chromaRatio: 0 },
   }
 }
@@ -420,8 +419,8 @@ export interface ColorResult {
     brand: Record<string, ColorValue>
   }
   families: Record<string, Family>
-  neutral: NeutralRamp
-  neutralDark: NeutralRamp
+  /** 五角色轴（accent / default / success / warning / danger），各 10 档浅→深。 */
+  axes: Record<AxisRole, string[]>
   canvas: { light: string; dark: string }
   controlBg: { light: string; dark: string }
   shadowInk: { hex: string; tone: number; chroma: number; hue: number }
@@ -495,40 +494,17 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     throw new Error('color.onSide 必须是 { light, dark }；0.4.0 起不再接受字符串 / auto')
   }
 
-  const primaryHsl = hslToRgb(seed.primaryHue, 1, seed.lightness)
-  const primaryOklch = seed.chromaRatio > 0 ? toOklch(primaryHsl) : null
+  /* seed 色相口径自 3.0 起为 OKLCH hue；锚点明度 = lightness × 100。 */
+  const accentTone = clamp(seed.lightness * 100, 0, 100)
+  const accentHue = seed.primaryHue
+  const primaryOklch =
+    seed.chromaRatio > 0
+      ? { tone: accentTone, chroma: chromaMax(accentTone, accentHue) * seed.chromaRatio, hue: accentHue }
+      : null
   const primarySeed = primaryOklch ? toneColor(primaryOklch.tone, primaryOklch.hue, seed.chromaRatio) : null
 
-  /* 中性灰：两端对称 + 档差梯度。 */
-  let ramps = neutralRamps(seed.neutral, {
-    primaryHue: primaryOklch?.hue ?? null,
-    themeChroma: primaryOklch?.chroma ?? 0,
-  })
-  if (surfaceSeed.canvasSymmetry != null) {
-    if (
-      (typeof surfaceSeed.canvasLight === 'string' && !surfaceSeed.canvasLight.startsWith('neutral.')) ||
-      (typeof surfaceSeed.canvasDark === 'string' && !surfaceSeed.canvasDark.startsWith('neutral.'))
-    ) {
-      throw new Error('surface.canvasSymmetry 只能配 `neutral.*` 画布引用；显式 hex 请直接写两端值')
-    }
-    const { toneCurve } = symmetricCanvasCurve(
-      ramps.config.toneCurve,
-      surfaceSeed.canvasSymmetry,
-      ramps.config.light,
-      ramps.config.dark,
-    )
-    ramps = neutralRamps(
-      { ...seed.neutral, toneCurve },
-      { primaryHue: primaryOklch?.hue ?? null, themeChroma: primaryOklch?.chroma ?? 0 },
-    )
-  }
-  if (seed.neutral.stepRatio && seed.neutral.stepRatio !== 'functional') {
-    const toneCurve = ladderCurve(ramps.config, seed.neutral.stepRatio)
-    ramps = neutralRamps(
-      { ...seed.neutral, toneCurve },
-      { primaryHue: primaryOklch?.hue ?? null, themeChroma: primaryOklch?.chroma ?? 0 },
-    )
-  }
+  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 中性轴带 tint）。 */
+  const axes = deriveRoleAxes({ accentHue, tint: seed.neutral })
 
   const onSide = seed.onSide
   const accentOptions = {
@@ -561,8 +537,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
           }),
         )
       : inkFamily({
-          neutralLight: ramps.light,
-          neutralDark: ramps.dark,
+          axisLight: axes.default[9],
+          axisDark: axes.default[0],
           onSide,
           onColors: seed.onColors,
         })
@@ -570,11 +546,10 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   const themeHue = primaryOklch?.hue ?? null
   const families: Record<string, Family> = { primary }
   for (const [name, semantic] of Object.entries(seed.semantics)) {
+    /* seed 色相口径自 3.0 起为 OKLCH hue（语义定案：29 / 74 / 142）。 */
     const hue = typeof semantic === 'number' ? semantic : semantic.hue
-    /* seed 里的色相按 CSS / HSL 理解（0 = 红），进 OKLCH 前先转换。 */
-    const hueOklch = toOklch(hslToRgb(hue, 1, 0.5)).hue
     const chromaRatio = 0.9
-    const seedColor = toneColor(60, hueOklch, chromaRatio)
+    const seedColor = toneColor(60, hue, chromaRatio)
     families[name] = collect(
       name,
       deriveAccentFamily({
@@ -700,8 +675,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     selected: mode(color(primaryBase, 0.08), color(primaryDarkBase, 0.08)),
   }
 
-  /* 阴影墨：暗于两端画布；带环境色温，彩度上限 0.02。 */
-  const mid = ramps.light[500]
+  /* 阴影墨：暗于两端画布；带环境色温，彩度上限 0.02（中性轴 tint 同源）。 */
+  const mid = axes.default[5]
   const midOklch = toOklch(mid)
   const lightTone = toOklch(canvasLight).tone
   const darkTone = toOklch(canvasDark).tone
@@ -964,8 +939,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
       brand: {},
     },
     families,
-    neutral: ramps.light,
-    neutralDark: ramps.dark,
+    axes,
     canvas: { light: canvasLight, dark: canvasDark },
     controlBg: { light: controlBgLight, dark: controlBgDark },
     shadowInk,

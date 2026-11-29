@@ -112,18 +112,13 @@ describe('core 3.0 · 面阶与表面栈（极点阶梯 + 双载体）', () => {
     }
   })
 
-  it('旧 faceContrast / 面层 alpha seed 不再参与面阶解算', () => {
-    const other = buildCore({
-      color: {
-        surface: {
-          faceContrast: { card: 1.3, float: 1.4, sunken: 1.05 },
-          alpha: { light: { card: 0.9, float: 0.95, sunken: 0.2 } },
-        },
-      } as any,
-    })
-    expect(faceOf(other, 'raised').solid.light.hex).toBe('#FBFBFB')
-    expect(faceOf(other, 'float').solid.dark.hex).toBe('#232323')
-    expect(faceOf(other, 'inset').solid.light.hex).toBe(faceOf(result, 'inset').solid.light.hex)
+  it('旧面阶 seed 键在 3.0 报错（faceContrast / 面层 alpha 档直接退役）', () => {
+    expect(() =>
+      buildCore({ color: { surface: { faceContrast: { card: 1.3, float: 1.4, sunken: 1.05 } } } } as any),
+    ).toThrow(/退役/)
+    expect(() =>
+      buildCore({ color: { surface: { alpha: { light: { card: 0.9, float: 0.95, sunken: 0.2 } } } } } as any),
+    ).toThrow(/退役/)
   })
 
   it('deriveFaces 直接产出与树一致的读数', () => {
