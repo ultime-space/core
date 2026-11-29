@@ -4,5 +4,6 @@
  */
 
 export { RuleConfigError } from './errors'
+export { contrastTargetsRule, lineRolesRule, stateOverlayRule } from './contrast'
 export { tokensRule } from './tokens'
 export type { ChecksFinding, ChecksRule, ChecksRuleContext } from './types'

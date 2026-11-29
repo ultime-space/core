@@ -11,7 +11,6 @@ const toneOf = (result: CoreResult, name: string) =>
 
 describe('core 3.0 · 色族、语义色与状态（§4.4）', () => {
   const result = buildCore()
-  const tone = result.tree.color as Record<string, any>
   const faces = (result.tree.color as Record<string, any>).surface
 
   it('语义三色相固定为 29 / 74 / 142，不随品牌偏移', () => {
