@@ -82,20 +82,27 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* ───── 颜色（模式值：light-dark 一条） ───── */
-  --color-surface-canvas: light-dark(#F2F2F2, #202020);
-  --color-surface-raised: light-dark(rgb(255 255 255 / 0.81), rgb(255 255 255 / 0.036));
-  --color-surface-float: light-dark(#FFFFFF, rgb(255 255 255 / 0.05));
-  --color-surface-inset: light-dark(rgb(0 0 0 / 0.034), rgb(0 0 0 / 0.206));
+  --color-surface-canvas: light-dark(#EEEEEE, #0B0B0B);
+  --color-surface-paper: light-dark(#FFFFFF, #303030);
+  --color-surface-raised-alpha: light-dark(rgb(255 255 255 / 0.7647), rgb(255 255 255 / 0.0574));
+  --color-surface-raised-solid: light-dark(#FBFBFB, #191919);
+  --color-surface-raised-base: color.surface.canvas;
+  --color-surface-float-alpha: light-dark(#FBFBFB, rgb(255 255 255 / 0.0435));
+  --color-surface-float-solid: light-dark(#FBFBFB, #232323);
+  --color-surface-float-base: color.surface.raised.solid;
+  --color-surface-inset-alpha: light-dark(rgb(0 0 0 / 0.0546), #0B0B0B);
+  --color-surface-inset-solid: light-dark(#E1E1E1, #0B0B0B);
+  --color-surface-inset-base: color.surface.canvas;
   --color-surface-block-weak: light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.22));
   --color-surface-block-base: light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.35));
   --color-surface-block-strong: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.45));
-  --color-ink-primary: light-dark(rgb(0 0 0 / 0.69), rgb(255 255 255 / 0.68));
-  --color-ink-secondary: light-dark(rgb(0 0 0 / 0.64), rgb(255 255 255 / 0.61));
-  --color-ink-tertiary: light-dark(rgb(0 0 0 / 0.59), rgb(255 255 255 / 0.53));
+  --color-ink-primary: light-dark(rgb(0 0 0 / 0.7), rgb(255 255 255 / 0.65));
+  --color-ink-secondary: light-dark(rgb(0 0 0 / 0.65), rgb(255 255 255 / 0.58));
+  --color-ink-tertiary: light-dark(rgb(0 0 0 / 0.59), rgb(255 255 255 / 0.51));
   --color-ink-disabled: light-dark(rgb(0 0 0 / 0.35), rgb(255 255 255 / 0.35));
-  --color-line-1: light-dark(rgb(0 0 0 / 0.072), rgb(255 255 255 / 0.054));
-  --color-line-2: light-dark(rgb(0 0 0 / 0.166), rgb(255 255 255 / 0.122));
-  --color-line-3: light-dark(rgb(0 0 0 / 0.422), rgb(255 255 255 / 0.332));
+  --color-line-1: light-dark(rgb(0 0 0 / 0.072), rgb(255 255 255 / 0.074));
+  --color-line-2: light-dark(rgb(0 0 0 / 0.164), rgb(255 255 255 / 0.148));
+  --color-line-3: light-dark(rgb(0 0 0 / 0.426), rgb(255 255 255 / 0.342));
   --color-tone-primary-solid-fill-rest: light-dark(#313131, #F2F2F2);
   --color-tone-primary-solid-fill-hover: light-dark(#2E2E2E, #F3F3F3);
   --color-tone-primary-solid-fill-focus: light-dark(#313131, #F2F2F2);
@@ -236,19 +243,19 @@
   --color-tone-success-bare-line-weak: light-dark(#D1E6D9, #172A1E);
   --color-tone-success-bare-line-base: light-dark(#B8D9C4, #23402E);
   --color-tone-success-bare-line-strong: light-dark(#228747, #279851);
-  --color-state-hover: light-dark(rgb(0 0 0 / 0.038), rgb(255 255 255 / 0.032));
-  --color-state-pressed: light-dark(rgb(0 0 0 / 0.054), rgb(255 255 255 / 0.046));
-  --color-state-disabled: light-dark(rgb(0 0 0 / 0.016), rgb(255 255 255 / 0.012));
+  --color-state-hover: light-dark(rgb(0 0 0 / 0.038), rgb(255 255 255 / 0.046));
+  --color-state-pressed: light-dark(rgb(0 0 0 / 0.056), rgb(255 255 255 / 0.062));
+  --color-state-disabled: light-dark(rgb(0 0 0 / 0.016), rgb(255 255 255 / 0.022));
   --color-state-selected: light-dark(rgb(49 49 49 / 0.08), rgb(242 242 242 / 0.08));
-  --color-scrim: rgb(18 18 18 / 0.42);
+  --color-scrim: rgb(2 2 2 / 0.42);
 
   /* ───── Scene 阴影（4 档 · 三槽位） ───── */
-  --shadow-color-rgb: 18 18 18;
+  --shadow-color-rgb: 2 2 2;
   --shadow-1: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 2px 8px 0px rgb(var(--shadow-color-rgb) / 0.04);
   --shadow-2: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 2px 8px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 4px 16px 0px rgb(var(--shadow-color-rgb) / 0.04);
   --shadow-3: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 4px 16px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 8px 32px 0px rgb(var(--shadow-color-rgb) / 0.08);
   --shadow-4: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 8px 32px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 16px 64px 0px rgb(var(--shadow-color-rgb) / 0.12);
-  --shadow-color: #121212;
+  --shadow-color: #020202;
 
   /* ───── 环境光遮蔽（4 档 · 单层） ───── */
   --occlusion-1: 0px 0px 8px 0px rgb(var(--shadow-color-rgb) / 0.04);

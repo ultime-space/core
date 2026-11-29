@@ -1,5 +1,20 @@
 # Changelog
 
+## 未发布（3.0.0 进行中）
+
+模型级重建第 1 步（面阶与表面栈）；后续步骤见 `docs/roadmap/core/README.md`，发版随六步收口。
+
+### Breaking
+
+- 面阶解算改为极点阶梯：画布 / 平台面两级、级比 1.125、极点余量取可用带一半（白 `#FBFBFB` / 黑 `#0B0B0B`）；浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）；纸面独立（浅 `#FFF` / 深 `#303030`）。`faceContrast` / `SURFACE_TARGETS` 不再参与面阶解算（导出随第 3 步目标体系退役）。
+- `color.surface.raised` / `float` / `inset` 从单 color token 变为 `alpha`（默认载体）+ `solid`（实色读数）+ `base`（声明底引用）三件；面 = 合成读数（规范值）+ 双载体，实色是同一解算的实色形态，不是第二套值。
+- 新增 `color.surface.paper`（浅 `#FFF` / 深 `#303030`）；语义表 `surface.card` / `surface.overlay` 默认绑定 `.alpha`，新增 `surface.paper`。
+- seed 的 `canvasLight` / `canvasDark` / `canvasSymmetry` / `tint*` / `themeMix` 与 `alpha.*` 的面层档不再参与解算（画布改由极点产出）；字段暂仍接受，退役批次随第 3 步确定。
+
+### Changed
+
+- 墨 / 线 / 状态的声明底换成新面读数，反解 alpha 与 tone 控件面读数随之更新（求解机制未动，随第 3 / 4 步重构）。
+
 ## 2.0.0 - 2026-11-28
 
 破坏性升级：CSS 出口改为 `light-dark()`，默认 seed 移除 `info` 语义色族。两处都是消费侧可见的断裂，走 major。

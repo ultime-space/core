@@ -385,12 +385,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.949,
-              0.949,
-              0.949
+              0.9333,
+              0.9333,
+              0.9333
             ],
             "alpha": 1,
-            "hex": "#F2F2F2"
+            "hex": "#EEEEEE"
           }
         },
         "dark": {
@@ -398,102 +398,236 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.1255,
-              0.1255,
-              0.1255
+              0.0431,
+              0.0431,
+              0.0431
             ],
             "alpha": 1,
-            "hex": "#202020"
+            "hex": "#0B0B0B"
+          }
+        },
+        "$description": "模式值：light / dark"
+      },
+      "paper": {
+        "light": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              1,
+              1,
+              1
+            ],
+            "alpha": 1,
+            "hex": "#FFFFFF"
+          }
+        },
+        "dark": {
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.1882,
+              0.1882,
+              0.1882
+            ],
+            "alpha": 1,
+            "hex": "#303030"
           }
         },
         "$description": "模式值：light / dark"
       },
       "raised": {
-        "light": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              1,
-              1,
-              1
-            ],
-            "alpha": 0.81,
-            "hex": "#FFFFFF"
-          }
+        "alpha": {
+          "light": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                1,
+                1,
+                1
+              ],
+              "alpha": 0.7647058823529411,
+              "hex": "#FFFFFF"
+            }
+          },
+          "dark": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                1,
+                1,
+                1
+              ],
+              "alpha": 0.05737704918032787,
+              "hex": "#FFFFFF"
+            }
+          },
+          "$description": "默认载体：alpha 叠声明底，半透明保留（模式值：light / dark）"
         },
-        "dark": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              1,
-              1,
-              1
-            ],
-            "alpha": 0.036,
-            "hex": "#FFFFFF"
-          }
+        "solid": {
+          "light": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9843,
+                0.9843,
+                0.9843
+              ],
+              "alpha": 1,
+              "hex": "#FBFBFB"
+            }
+          },
+          "dark": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.098,
+                0.098,
+                0.098
+              ],
+              "alpha": 1,
+              "hex": "#191919"
+            }
+          },
+          "$description": "实色读数 = 合成读数（规范值），同一解算的实色形态（模式值：light / dark）"
         },
-        "$description": "模式值：light / dark"
+        "base": {
+          "$type": "string",
+          "$value": "color.surface.canvas"
+        }
       },
       "float": {
-        "light": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              1,
-              1,
-              1
-            ],
-            "alpha": 1,
-            "hex": "#FFFFFF"
-          }
+        "alpha": {
+          "light": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9843,
+                0.9843,
+                0.9843
+              ],
+              "alpha": 1,
+              "hex": "#FBFBFB"
+            }
+          },
+          "dark": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                1,
+                1,
+                1
+              ],
+              "alpha": 0.043478260869565216,
+              "hex": "#FFFFFF"
+            }
+          },
+          "$description": "默认载体：alpha 叠声明底，半透明保留（模式值：light / dark）"
         },
-        "dark": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              1,
-              1,
-              1
-            ],
-            "alpha": 0.05,
-            "hex": "#FFFFFF"
-          }
+        "solid": {
+          "light": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.9843,
+                0.9843,
+                0.9843
+              ],
+              "alpha": 1,
+              "hex": "#FBFBFB"
+            }
+          },
+          "dark": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.1373,
+                0.1373,
+                0.1373
+              ],
+              "alpha": 1,
+              "hex": "#232323"
+            }
+          },
+          "$description": "实色读数 = 合成读数（规范值），同一解算的实色形态（模式值：light / dark）"
         },
-        "$description": "模式值：light / dark"
+        "base": {
+          "$type": "string",
+          "$value": "color.surface.raised.solid"
+        }
       },
       "inset": {
-        "light": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0,
-              0,
-              0
-            ],
-            "alpha": 0.034,
-            "hex": "#000000"
-          }
+        "alpha": {
+          "light": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0,
+                0,
+                0
+              ],
+              "alpha": 0.0546218487394958,
+              "hex": "#000000"
+            }
+          },
+          "dark": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0431,
+                0.0431,
+                0.0431
+              ],
+              "alpha": 1,
+              "hex": "#0B0B0B"
+            }
+          },
+          "$description": "默认载体：alpha 叠声明底，半透明保留（模式值：light / dark）"
         },
-        "dark": {
-          "$type": "color",
-          "$value": {
-            "colorSpace": "srgb",
-            "components": [
-              0,
-              0,
-              0
-            ],
-            "alpha": 0.206,
-            "hex": "#000000"
-          }
+        "solid": {
+          "light": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.8824,
+                0.8824,
+                0.8824
+              ],
+              "alpha": 1,
+              "hex": "#E1E1E1"
+            }
+          },
+          "dark": {
+            "$type": "color",
+            "$value": {
+              "colorSpace": "srgb",
+              "components": [
+                0.0431,
+                0.0431,
+                0.0431
+              ],
+              "alpha": 1,
+              "hex": "#0B0B0B"
+            }
+          },
+          "$description": "实色读数 = 合成读数（规范值），同一解算的实色形态（模式值：light / dark）"
         },
-        "$description": "模式值：light / dark"
+        "base": {
+          "$type": "string",
+          "$value": "color.surface.canvas"
+        }
       },
       "block": {
         "weak": {
@@ -596,7 +730,7 @@
               0,
               0
             ],
-            "alpha": 0.69,
+            "alpha": 0.7,
             "hex": "#000000"
           }
         },
@@ -609,7 +743,7 @@
               1,
               1
             ],
-            "alpha": 0.68,
+            "alpha": 0.65,
             "hex": "#FFFFFF"
           }
         },
@@ -625,7 +759,7 @@
               0,
               0
             ],
-            "alpha": 0.64,
+            "alpha": 0.65,
             "hex": "#000000"
           }
         },
@@ -638,7 +772,7 @@
               1,
               1
             ],
-            "alpha": 0.61,
+            "alpha": 0.58,
             "hex": "#FFFFFF"
           }
         },
@@ -667,7 +801,7 @@
               1,
               1
             ],
-            "alpha": 0.53,
+            "alpha": 0.51,
             "hex": "#FFFFFF"
           }
         },
@@ -727,7 +861,7 @@
               1,
               1
             ],
-            "alpha": 0.054,
+            "alpha": 0.074,
             "hex": "#FFFFFF"
           }
         },
@@ -743,7 +877,7 @@
               0,
               0
             ],
-            "alpha": 0.166,
+            "alpha": 0.164,
             "hex": "#000000"
           }
         },
@@ -756,7 +890,7 @@
               1,
               1
             ],
-            "alpha": 0.122,
+            "alpha": 0.148,
             "hex": "#FFFFFF"
           }
         },
@@ -772,7 +906,7 @@
               0,
               0
             ],
-            "alpha": 0.422,
+            "alpha": 0.426,
             "hex": "#000000"
           }
         },
@@ -785,7 +919,7 @@
               1,
               1
             ],
-            "alpha": 0.332,
+            "alpha": 0.342,
             "hex": "#FFFFFF"
           }
         },
@@ -4974,7 +5108,7 @@
               1,
               1
             ],
-            "alpha": 0.032,
+            "alpha": 0.046,
             "hex": "#FFFFFF"
           }
         },
@@ -4990,7 +5124,7 @@
               0,
               0
             ],
-            "alpha": 0.054,
+            "alpha": 0.056,
             "hex": "#000000"
           }
         },
@@ -5003,7 +5137,7 @@
               1,
               1
             ],
-            "alpha": 0.046,
+            "alpha": 0.062,
             "hex": "#FFFFFF"
           }
         },
@@ -5032,7 +5166,7 @@
               1,
               1
             ],
-            "alpha": 0.012,
+            "alpha": 0.022,
             "hex": "#FFFFFF"
           }
         },
@@ -5073,12 +5207,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0706,
-          0.0706,
-          0.0706
+          0.0078,
+          0.0078,
+          0.0078
         ],
         "alpha": 0.42,
-        "hex": "#121212"
+        "hex": "#020202"
       }
     }
   },
@@ -5090,12 +5224,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5119,12 +5253,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5153,12 +5287,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5182,12 +5316,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5211,12 +5345,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5245,12 +5379,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5274,12 +5408,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5303,12 +5437,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.08,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5337,12 +5471,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5366,12 +5500,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5395,12 +5529,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.12,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5427,12 +5561,12 @@
       "$value": {
         "colorSpace": "srgb",
         "components": [
-          0.0706,
-          0.0706,
-          0.0706
+          0.0078,
+          0.0078,
+          0.0078
         ],
         "alpha": 1,
-        "hex": "#121212"
+        "hex": "#020202"
       }
     }
   },
@@ -5444,12 +5578,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.04,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5478,12 +5612,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.08,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5512,12 +5646,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.12,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5546,12 +5680,12 @@
           "color": {
             "colorSpace": "srgb",
             "components": [
-              0.0706,
-              0.0706,
-              0.0706
+              0.0078,
+              0.0078,
+              0.0078
             ],
             "alpha": 0.16,
-            "hex": "#121212"
+            "hex": "#020202"
           },
           "offsetX": {
             "value": 0,
@@ -5690,12 +5824,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0706,
-                0.0706,
-                0.0706
+                0.0078,
+                0.0078,
+                0.0078
               ],
               "alpha": 0.14,
-              "hex": "#121212"
+              "hex": "#020202"
             },
             "offsetX": {
               "value": 0,
@@ -5724,12 +5858,12 @@
             "color": {
               "colorSpace": "srgb",
               "components": [
-                0.0706,
-                0.0706,
-                0.0706
+                0.0078,
+                0.0078,
+                0.0078
               ],
               "alpha": 0.2,
-              "hex": "#121212"
+              "hex": "#020202"
             },
             "offsetX": {
               "value": 0,

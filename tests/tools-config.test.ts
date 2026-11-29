@@ -120,7 +120,7 @@ describe('tools · 语义表', () => {
     const css = files.find((item) => item.path === 'ultime-tokens/semantics.css')
     expect(css).toBeDefined()
     expect(css!.content).toContain('--semantics-gap-stack: var(--space-4)')
-    expect(css!.content).toContain('--semantics-surface-overlay: var(--color-surface-float)')
+    expect(css!.content).toContain('--semantics-surface-overlay: var(--color-surface-float-alpha)')
   })
 
   it('语义表 CSS 的角色引用指向语义变量', () => {
