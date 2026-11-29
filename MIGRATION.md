@@ -8,6 +8,22 @@
 
 > 3.0.0 按六步计划逐步落地（面阶 → 色轴 → 解算 → 色族与状态 → 检查 → 发版）；本节随导出面变动同步更新，发版前收口。
 
+### 已落（第 3 步 · 对比目标与解算）
+
+**机制变化**
+
+- `apca-w3`（0.1.9，内建 loBoWoffset）进 dependencies——感知目标（APCA Lc）的官方实现；这是 core 首个白名单第三方运行时依赖（`model/color/solve.ts`，模型守卫已按定案收窄放行）。
+- **感知目标 + 双锁**：`INK_TARGETS` 改为 `{ lc, wcag, floor }`（主 90 Lc ∧ ≥7:1 / 次 75 ∧ ≥7:1 / 辅 60 / 禁用纯比值 2.0；门槛列 4.5 / 4.5 / 3.0 / 2.0），`LINE_TARGETS` 改为 `{ structure: 15, control: 30, strong: 45 }` Lc（强档另 ≥3:1）。
+- **文字墨 / 线的规范值 = 中性轴上实色**：新增 `solveInk` / `solveLine` / `neutralAxisPath` / `apcaLc` 导出——沿轴路径按 8-bit 格 ceiling 反解（取不小于目标的第一格）；墨对最不利面（浅 = 画布 / 深 = 盖纸面浮层 `#383838`），线锚定平台面（浅 `#FBFBFB` / 深 `#191919`）；门槛另在实测极值面复核（浅最暗 = 凹陷，按实际面栈取）。树里 `ink.*` / `line.*` 由 alpha 配方改为轴上实色。
+- **描边档位改名**：`color.line.1/2/3` → `color.line.structure / control / strong`；语义表 `border.*` 同步改指新路径。
+- `faceContrast`（seed，第 2 步已删）、`SURFACE_TARGETS` 退役；`STATE_TARGETS` 降为叠墨梯度的初值参考（第 4 步起状态走固定 alpha 梯度）；`TONE_TARGETS` / `FOREGROUND_TARGET` 随第 4 步色族重造退役。
+- 报告行带 APCA 读数（`apca` 字段）；分级口径：最不利面 = Lc ∧ 双锁 pass，复核面过门槛即 warn，破门槛才 deviation。
+
+**操作清单（追加）**
+
+9. 全局搜索 `color.line.1` / `--color-line-1`（及 2 / 3）：按用途改绑 `color.line.structure` / `control` / `strong`。
+10. 读 `ink.*` / `line.*` 的消费点确认拿到的是不透明实色（不再有 alpha 配方）；需要半透明墨的项目用 `solveInk` 自行换算等价 alpha。
+
 ### 已落（第 2 步 · 色轴与派生函数）
 
 **机制变化**

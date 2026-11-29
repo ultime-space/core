@@ -2,7 +2,7 @@
  * check-model.ts — 内核机械守卫
  * ---------------------------------------------------------------------------
  * 三条约定从「口头」变成机械检查：
- *   core-dependency        零第三方依赖；`src/studio/**` / `src/cli/**` 例外（共享基础设施）
+ *   core-dependency        零第三方依赖；studio / cli 基础设施与 apca-w3（model/color/solve.ts）白名单例外
  *   model-direction        model 不得反向 import build / exporters / tools / studio
  *   category-isolation     color / light / motion / skeleton 四类互不 import
  *   model-forbidden-token  模型产物里禁止出现 var( / color-mix / -- 变量语法
@@ -30,6 +30,12 @@ const walkFiles = (dir: string): string[] => {
 const IMPORT = /(?:\sfrom\s+|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
 const stripComments = (code: string): string => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
 
+/**
+ * 允许的第三方运行时依赖（白名单，精确到「文件前缀 × 包名」）：
+ *   · apca-w3 只进 model/color/solve.ts——感知目标（APCA Lc）的官方实现，3.0 第 3 步定案。
+ */
+const ALLOWED_EXTERNAL: Array<{ file: string; spec: string }> = [{ file: 'model/color/solve.ts', spec: 'apca-w3' }]
+
 const categoryOf = (rel: string): string | null => {
   const match = /^model\/([^/]+)\//.exec(rel)
   return match ? match[1] : null
@@ -47,6 +53,7 @@ for (const file of walkFiles(SRC)) {
     if (!spec.startsWith('.')) {
       if (spec === '@ultime/studio' && rel.startsWith('studio/')) continue
       if (spec === '@ultime/cli' && rel.startsWith('cli/')) continue
+      if (ALLOWED_EXTERNAL.some((item) => item.spec === spec && rel === item.file)) continue
       problems.push(`[core-dependency] ${rel} → ${spec}（core 不允许第三方依赖）`)
       continue
     }

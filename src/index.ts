@@ -16,6 +16,15 @@ export {
   type GradientPlan,
   type GradientRules,
 } from './model/color/gradient'
+export {
+  apcaLc,
+  neutralAxisPath,
+  solveInk,
+  solveLine,
+  type AxisInkInput,
+  type AxisPath,
+  type InkTarget,
+} from './model/color/solve'
 export type { LightColors, LightDepth, LightForm, LightSolveInput, LightSolveResult } from './model/light'
 export * from './contracts'
 export * from './exporters'

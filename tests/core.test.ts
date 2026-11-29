@@ -98,7 +98,7 @@ describe('core · 颜色与光影', () => {
 
   it('墨分四档，线分三档，状态有四项', () => {
     expect(Object.keys(result.color.tree.ink)).toEqual(['primary', 'secondary', 'tertiary', 'disabled'])
-    expect(Object.keys(result.color.tree.line)).toEqual(['1', '2', '3'])
+    expect(Object.keys(result.color.tree.line)).toEqual(['structure', 'control', 'strong'])
     expect(Object.keys(result.color.tree.state)).toEqual(['hover', 'pressed', 'disabled', 'selected'])
   })
 

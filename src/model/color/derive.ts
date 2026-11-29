@@ -16,14 +16,13 @@ import { color, mode, type ColorValue, type ModeValue } from '../../tree'
 import {
   CONTRAST,
   clamp,
-  composite,
   contrast,
   mix,
   mixBlack,
   mixWhite,
   parseHex,
+  relLum,
   rgbToHsl,
-  solveAlpha,
   solveCoverage,
   solveLightnessOnDark,
   solveLightnessOnLight,
@@ -32,6 +31,7 @@ import {
 import { chromaMax, fromOklch, toOklch } from './oklch'
 import { deriveRoleAxes, type AxisRole } from './axis'
 import { FACE_LEVEL_RATIO, FACE_RATIO_BAND, deriveFaces, type FaceCarrier } from './face'
+import { neutralAxisPath, apcaLc, solveInk } from './solve'
 import { FOREGROUND_TARGET, INK_TARGETS, LINE_TARGETS, STATE_TARGETS, TONE_TARGETS, type LineStep } from './targets'
 /* ==========================================================================
    1. 基础工具
@@ -608,69 +608,95 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     },
   }
 
-  /* 墨：主档固定 0.65（对白 7:1）；其余档次按声明底反解，跌破时只微调该档 alpha。 */
-  const inkHex = { light: '#000000', dark: '#FFFFFF' }
-  const faces = {
+  /* 墨：规范值 = 中性轴上实色，对最不利面（浅 = 画布 / 深 = 盖纸面浮层）ceiling 反解；
+   * 门槛另在实测极值面上复核（浅最暗 = 凹陷 / 深最亮 = 盖纸面浮层，按实际面栈取，§4.3.2）。 */
+  const inkPath = neutralAxisPath(seed.neutral)
+  const worstInkFace = { light: faceSet.light.canvas, dark: faceSet.dark.floatPaper.reading }
+  const stackFaces = {
     light: [
       faceSet.light.canvas,
       faceSet.light.raised.reading,
       faceSet.light.float.reading,
       faceSet.light.inset.reading,
+      faceSet.light.paper,
     ],
-    dark: [faceSet.dark.canvas, faceSet.dark.raised.reading, faceSet.dark.float.reading, faceSet.dark.inset.reading],
+    dark: [
+      faceSet.dark.canvas,
+      faceSet.dark.raised.reading,
+      faceSet.dark.float.reading,
+      faceSet.dark.floatPaper.reading,
+      faceSet.dark.paper,
+    ],
   }
-  const inkNeed = INK_TARGETS
-  const inkAlpha = { light: {} as Record<string, number>, dark: {} as Record<string, number> }
-  for (const level of ['primary', 'secondary', 'tertiary', 'disabled'] as const) {
-    const base = { primary: 0.65, secondary: 0.55, tertiary: 0.45, disabled: 0.35 }[level]
-    inkAlpha.light[level] = Math.max(base, ...faces.light.map((face) => solveAlpha(inkHex.light, face, inkNeed[level])))
-    inkAlpha.dark[level] = Math.max(base, ...faces.dark.map((face) => solveAlpha(inkHex.dark, face, inkNeed[level])))
+  const extremeFace = {
+    light: stackFaces.light.reduce((a, b) => (relLum(b) < relLum(a) ? b : a)),
+    dark: stackFaces.dark.reduce((a, b) => (relLum(b) > relLum(a) ? b : a)),
   }
-  const ink = {
-    primary: mode(rgbaValue(inkHex.light, inkAlpha.light.primary), rgbaValue(inkHex.dark, inkAlpha.dark.primary)),
-    secondary: mode(rgbaValue(inkHex.light, inkAlpha.light.secondary), rgbaValue(inkHex.dark, inkAlpha.dark.secondary)),
-    tertiary: mode(rgbaValue(inkHex.light, inkAlpha.light.tertiary), rgbaValue(inkHex.dark, inkAlpha.dark.tertiary)),
-    disabled: mode(rgbaValue(inkHex.light, inkAlpha.light.disabled), rgbaValue(inkHex.dark, inkAlpha.dark.disabled)),
-  }
+  const ink = Object.fromEntries(
+    (['primary', 'secondary', 'tertiary', 'disabled'] as const).map((level) => [
+      level,
+      mode(
+        color(
+          solveInk({
+            face: worstInkFace.light,
+            target: INK_TARGETS[level],
+            path: inkPath,
+            dir: 'dark',
+            verify: [{ face: extremeFace.light, wcag: INK_TARGETS[level].floor }],
+          }),
+        ),
+        color(
+          solveInk({
+            face: worstInkFace.dark,
+            target: INK_TARGETS[level],
+            path: inkPath,
+            dir: 'light',
+            verify: [{ face: extremeFace.dark, wcag: INK_TARGETS[level].floor }],
+          }),
+        ),
+      ),
+    ]),
+  ) as Record<'primary' | 'secondary' | 'tertiary' | 'disabled', ModeValue<ColorValue>>
 
-  /* 线：墨量叠当前面；目标是设计值，alpha 是结果。 */
-  const lineAlpha = {
-    light: {
-      1: solveCoverage('#000000', canvasLight, LINE_TARGETS[1]),
-      2: solveCoverage('#000000', canvasLight, LINE_TARGETS[2]),
-      3: solveCoverage('#000000', canvasLight, LINE_TARGETS[3]),
-    },
-    dark: {
-      1: solveCoverage('#FFFFFF', canvasDark, LINE_TARGETS[1]),
-      2: solveCoverage('#FFFFFF', canvasDark, LINE_TARGETS[2]),
-      3: solveCoverage('#FFFFFF', canvasDark, LINE_TARGETS[3]),
-    },
-  }
-  const line = {
-    1: mode(rgbaValue('#000000', lineAlpha.light[1]), rgbaValue('#FFFFFF', lineAlpha.dark[1])),
-    2: mode(rgbaValue('#000000', lineAlpha.light[2]), rgbaValue('#FFFFFF', lineAlpha.dark[2])),
-    3: mode(rgbaValue('#000000', lineAlpha.light[3]), rgbaValue('#FFFFFF', lineAlpha.dark[3])),
-  } as Record<LineStep, ModeValue<ColorValue>>
+  /* 线：锚定平台面（浅 #FBFBFB / 深 #191919）；规范值 = 中性轴上实色，感知目标 ceiling 反解。 */
+  const lineAnchor = { light: faceSet.light.raised.reading, dark: faceSet.dark.raised.reading }
+  const line = Object.fromEntries(
+    (['structure', 'control', 'strong'] as const).map((step) => [
+      step,
+      mode(
+        color(solveInk({ face: lineAnchor.light, target: LINE_TARGETS[step], path: inkPath, dir: 'dark' })),
+        color(solveInk({ face: lineAnchor.dark, target: LINE_TARGETS[step], path: inkPath, dir: 'light' })),
+      ),
+    ]),
+  ) as Record<LineStep, ModeValue<ColorValue>>
 
-  /* 状态：中性叠墨随模式翻转；alpha 由声明底（canvas）按目标反解。 */
+  /* 状态：中性叠墨随模式翻转（浅黑墨 / 深白墨），alpha 由声明底（canvas）按旧目标反解。
+   * 3.0 第 4 步改固定 alpha 梯度（不承诺对比度），此处 STATE_TARGETS 已降为初值参考。 */
+  const stateInkHex = { light: '#000000', dark: '#FFFFFF' }
   const stateAlpha = {
     light: {
-      hover: solveCoverage(inkHex.light, canvasLight, STATE_TARGETS.hover),
-      pressed: solveCoverage(inkHex.light, canvasLight, STATE_TARGETS.pressed),
-      disabled: solveCoverage(inkHex.light, canvasLight, STATE_TARGETS.disabled),
+      hover: solveCoverage(stateInkHex.light, canvasLight, STATE_TARGETS.hover),
+      pressed: solveCoverage(stateInkHex.light, canvasLight, STATE_TARGETS.pressed),
+      disabled: solveCoverage(stateInkHex.light, canvasLight, STATE_TARGETS.disabled),
     },
     dark: {
-      hover: solveCoverage(inkHex.dark, canvasDark, STATE_TARGETS.hover),
-      pressed: solveCoverage(inkHex.dark, canvasDark, STATE_TARGETS.pressed),
-      disabled: solveCoverage(inkHex.dark, canvasDark, STATE_TARGETS.disabled),
+      hover: solveCoverage(stateInkHex.dark, canvasDark, STATE_TARGETS.hover),
+      pressed: solveCoverage(stateInkHex.dark, canvasDark, STATE_TARGETS.pressed),
+      disabled: solveCoverage(stateInkHex.dark, canvasDark, STATE_TARGETS.disabled),
     },
   }
   const state = {
-    hover: mode(rgbaValue(inkHex.light, stateAlpha.light.hover), rgbaValue(inkHex.dark, stateAlpha.dark.hover)),
-    pressed: mode(rgbaValue(inkHex.light, stateAlpha.light.pressed), rgbaValue(inkHex.dark, stateAlpha.dark.pressed)),
+    hover: mode(
+      rgbaValue(stateInkHex.light, stateAlpha.light.hover),
+      rgbaValue(stateInkHex.dark, stateAlpha.dark.hover),
+    ),
+    pressed: mode(
+      rgbaValue(stateInkHex.light, stateAlpha.light.pressed),
+      rgbaValue(stateInkHex.dark, stateAlpha.dark.pressed),
+    ),
     disabled: mode(
-      rgbaValue(inkHex.light, stateAlpha.light.disabled),
-      rgbaValue(inkHex.dark, stateAlpha.dark.disabled),
+      rgbaValue(stateInkHex.light, stateAlpha.light.disabled),
+      rgbaValue(stateInkHex.dark, stateAlpha.dark.disabled),
     ),
     selected: mode(color(primaryBase, 0.08), color(primaryDarkBase, 0.08)),
   }
@@ -760,17 +786,45 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
       })
     }
 
-    for (const step of [1, 2, 3] as const) {
-      const alpha = (mode === 'light' ? lineAlpha.light : lineAlpha.dark)[step]
-      const hex = mode === 'light' ? '#000000' : '#FFFFFF'
-      push({
+    /* 感知行：APCA Lc 对目标、WCAG 对双锁；复核面只要求门槛（低于门槛才 deviation）。 */
+    const pushPerceptual = (row: {
+      id: string
+      token: string
+      against: string
+      hex: string
+      bg: string
+      target: { lc: number | null; wcag: number; floor?: number }
+      mode: 'light' | 'dark'
+    }) => {
+      const lc = +apcaLc(row.hex, row.bg).toFixed(1)
+      const ratio = +contrast(row.hex, row.bg).toFixed(2)
+      const lcOk = row.target.lc == null || lc >= row.target.lc
+      const lockOk = ratio >= row.target.wcag
+      const floor = row.target.floor ?? row.target.wcag
+      const level: ReportLevel = lcOk && lockOk ? 'pass' : ratio >= floor ? 'warn' : 'deviation'
+      report.push({
+        id: row.id,
+        token: row.token,
+        against: row.against,
+        ratio,
+        apca: lc,
+        need: floor,
+        target: row.target.lc ?? row.target.wcag,
+        floor,
+        level,
+        mode: row.mode,
+        pair: `${row.token} @ ${row.against}`,
+      })
+    }
+
+    for (const step of ['structure', 'control', 'strong'] as const) {
+      pushPerceptual({
         id: 'line-target',
         token: `line.${step}`,
-        against: 'surface.canvas',
-        ratio: +contrast(composite(hex, alpha, canvas), canvas).toFixed(2),
+        against: 'surface.raised',
+        hex: line[step][mode].hex,
+        bg: lineAnchor[mode],
         target: LINE_TARGETS[step],
-        floor: LINE_TARGETS[step] - 0.12,
-        tolerance: 0.12,
         mode,
       })
     }
@@ -780,18 +834,14 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
       ...faceRows.map(([name, hex]) => [name, hex] as [string, string]),
     ]
     for (const level of ['primary', 'secondary', 'tertiary', 'disabled'] as const) {
-      const alpha = (mode === 'light' ? inkAlpha.light : inkAlpha.dark)[level]
-      const hex = mode === 'light' ? inkHex.light : inkHex.dark
-      const target = INK_TARGETS[level]
-      const floor = level === 'disabled' ? 2.0 : CONTRAST.text
       for (const [name, bg] of inkFaces) {
-        push({
+        pushPerceptual({
           id: 'ink-contrast',
           token: `ink.${level}`,
           against: name,
-          ratio: +contrast(composite(hex, alpha, bg), bg).toFixed(2),
-          target,
-          floor,
+          hex: ink[level][mode].hex,
+          bg,
+          target: INK_TARGETS[level],
           mode,
         })
       }

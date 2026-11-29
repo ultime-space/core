@@ -2,7 +2,14 @@
 
 ## 未发布（3.0.0 进行中）
 
-模型级重建第 1–2 步（面阶与表面栈 · 色轴与派生函数）；后续步骤随六步计划收口。
+模型级重建第 1–3 步（面阶与表面栈 · 色轴与派生函数 · 对比目标与解算）；后续步骤随六步计划收口。
+
+### Breaking（第 3 步 · 对比目标与解算）
+
+- `apca-w3` 进 dependencies（感知目标官方实现，白名单放行）；新增 `solveInk` / `solveLine` / `neutralAxisPath` / `apcaLc` 导出：感知目标 ceiling 反解（8-bit 取格），双锁内建。
+- `INK_TARGETS` / `LINE_TARGETS` 换形为感知目标（Lc + WCAG 双锁 + 复核门槛）；`SURFACE_TARGETS` 退役；`STATE_TARGETS` 降为叠墨梯度初值参考。
+- `ink.*` / `line.*` 由 alpha 配方改为中性轴上实色；描边档位改名 `line.1/2/3` → `line.structure / control / strong`；语义表 `border.*` 同步。
+- 墨的门槛在实测极值面上复核（浅最暗 = 凹陷 #E1E1E1，按实际面栈取最不利面，§4.3.2）。
 
 ### Breaking（第 2 步 · 色轴）
 
