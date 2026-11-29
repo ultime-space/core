@@ -8,6 +8,14 @@
 
 > 3.0.0 按六步计划逐步落地（面阶 → 色轴 → 解算 → 色族与状态 → 检查 → 发版）；本节随导出面变动同步更新，发版前收口。
 
+### 已落（第 5 步 · 检查侧）
+
+- `@ultime/core/checks` 新增三条规则（运行器为 @ultime/checks 0.5.0+；正例 / 反例夹具见 `tests/checks-3.0.test.ts`）：
+  - `contrastTargetsRule`（`core/contrast-targets`）——「实测 ≥ 目标（ceiling）」：读 kernel.json 的 `color.report`，破门槛的行升为 error、低于感知目标但过门槛的行出 warn；
+  - `lineRolesRule`（`core/line-roles`）——「结构线不得承担控件识别」：控件选择器（input / button / select / textarea / option / checkbox / radio / switch 与 `role=...`）把 `--color-line-structure` 用在 border / outline 上即 error；
+  - `stateOverlayRule`（`core/state-overlay`）——「状态叠墨后最坏态配对前景不得破门槛」：低于配对门槛（品牌 / 中性 4.5、语义 3.0）出 warn（报告级，不阻断；亮品牌 / 太亮填充叠白墨的边界由此浮出）。
+- `state-target` 合同随第 4 步移除（状态不承诺对比度）；亮品牌 / 太亮填充叠白墨的边界由 `state-overlay` 行与指南约束承担。
+
 ### 已落（第 4 步 · 色族、语义色与状态）
 
 **机制变化**
