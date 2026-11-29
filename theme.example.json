@@ -11,16 +11,22 @@
     "lightness": 0.67,
     "onSide": { "light": "light", "dark": "dark" },
     "onColors": { "light": "#FFFFFF", "dark": "#000000" },
-    "solidTarget": 4.5,
     "modes": ["light", "dark"],
     "contrastAllow": [],
 
-    // 语义三色用定案整数色相（OKLCH）：危险 29 / 警告 74 琥珀 / 成功 142；
-    // 色族开放扩展，需要额外语义族的项目自行声明 OKLCH 色相
+    "accent": {
+      // 语义色最低感知彩度
+      "chromaFloor": 0.05,
+      // 主色与语义色最小色相距离；只报告，不旋转
+      "hueSeparation": 25
+    },
+
+    // 语义三色：OKLCH 整数色相 + 浅深切换中点（CIE L*，实心面取中点 ±7）；
+    // 色族开放扩展，需要额外语义族的项目自行声明（只给色相时中点缺省 60）
     "semantics": {
-      "danger": 29,
-      "warning": 74,
-      "success": 142
+      "danger": { "hue": 29, "mid": 52 },
+      "warning": { "hue": 74, "mid": 64 },
+      "success": { "hue": 142, "mid": 62 }
     },
 
     // 中性轴 tint 偏色：两侧同 hue、彩度上限 0.02；null = 真中性

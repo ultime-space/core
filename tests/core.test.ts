@@ -99,20 +99,27 @@ describe('core · 颜色与光影', () => {
   it('墨分四档，线分三档，状态有四项', () => {
     expect(Object.keys(result.color.tree.ink)).toEqual(['primary', 'secondary', 'tertiary', 'disabled'])
     expect(Object.keys(result.color.tree.line)).toEqual(['structure', 'control', 'strong'])
-    expect(Object.keys(result.color.tree.state)).toEqual(['hover', 'pressed', 'disabled', 'selected'])
+    expect(Object.keys(result.color.tree.state)).toEqual(['hover', 'pressed', 'selected', 'disabled'])
   })
 
-  it('色族矩阵按 底 × 用途 × 强度 × 状态 展开', () => {
+  it('色族矩阵按 底 × 用途 × 强度 展开，状态走统一叠墨', () => {
     const primary = result.color.tree.tone.primary as Record<string, any>
     expect(Object.keys(primary)).toEqual(['solid', 'soft', 'bare'])
-    expect(Object.keys(primary.solid.fill)).toHaveLength(8)
-    expect(Object.keys(primary.soft.fill)).toHaveLength(8)
-    expect(Object.keys(primary.solid.ink)).toEqual(['weak', 'base', 'strong'])
+    expect(Object.keys(primary.solid)).toEqual(['fill', 'foreground'])
+    expect(Object.keys(primary.soft)).toEqual(['fill', 'ink'])
+    expect(Object.keys(primary.soft.ink)).toEqual(['weak', 'base', 'strong'])
+    expect(Object.keys(primary.bare)).toEqual(['ink', 'line'])
     expect(Object.keys(primary.bare.line)).toEqual(['weak', 'base', 'strong'])
-    expect(primary.solid.foreground.light.hex).toBe('#FFFFFF')
-    expect(primary.solid.foreground.dark.hex).toBe('#000000')
+    /* 状态 = 统一叠墨：固定 alpha 梯度（浅黑墨 / 深白墨），不进族矩阵。 */
+    const hover = result.color.tree.state.hover
+    expect(hover.light.hex).toBe('#000000')
+    expect(hover.light.alpha).toBeCloseTo(0.08, 3)
+    expect(hover.dark.hex).toBe('#FFFFFF')
+    expect(hover.dark.alpha).toBeCloseTo(0.06, 3)
+    expect(result.color.tree.state.pressed.light.alpha).toBeCloseTo(0.12, 3)
+    expect(result.color.tree.state.selected.dark.alpha).toBeCloseTo(0.08, 3)
+    expect(result.color.tree.state.disabled.light.alpha).toBeCloseTo(0.04, 3)
   })
-
   it('foreground 方向按模式声明，可单侧启用', () => {
     const flipped = buildCore({ color: { onSide: { light: 'dark', dark: 'light' } } })
     const primary = flipped.color.tree.tone.primary as Record<string, any>
@@ -131,18 +138,17 @@ describe('core · 颜色与光影', () => {
     expect(drifted.contracts.failed).toBe(0)
   })
 
-  it('对比度分级与不可达填充', () => {
+  it('对比度分级与填充目标行', () => {
     expect(classifyContrast(7, 6, 4.5)).toBe('pass')
     expect(classifyContrast(5, 6, 4.5)).toBe('warn')
     expect(classifyContrast(3, 6, 4.5)).toBe('deviation')
 
-    const unreachable = buildCore({ color: { solidTarget: 22 } })
-    expect(
-      unreachable.color.report.some((row) => row.id === 'tone-fill-unreachable' && row.level === 'deviation'),
-    ).toBe(true)
-    expect(unreachable.contracts.failed).toBe(0)
+    /* 配对前景按角色定档（品牌 / 中性 4.5、语义 3.0），填充作为图元对画布 ≥3:1。 */
+    const rows = result.color.report
+    expect(rows.filter((row) => row.id === 'tone-foreground').every((row) => row.level === 'pass')).toBe(true)
+    expect(rows.filter((row) => row.id === 'tone-fill-graphic').every((row) => row.level !== 'deviation')).toBe(true)
+    expect(result.contracts.failed).toBe(0)
   })
-
   it('旧 onSide 字符串给出明确迁移错误', () => {
     expect(() => buildCore({ color: { onSide: 'light' as never } })).toThrow('onSide')
   })
@@ -294,7 +300,7 @@ describe('core · 合同与出口', () => {
   it('seed 合并允许只写局部字段', () => {
     const seed = resolveSeed({ color: { primaryHue: 300 } })
     expect(seed.color.primaryHue).toBe(300)
-    expect(seed.color.solidTarget).toBe(DEFAULT_SEED.color.solidTarget)
+    expect(seed.color.accent.hueSeparation).toBe(DEFAULT_SEED.color.accent.hueSeparation)
     expect(seed.motion.duration.unit).toBe(100)
   })
 })

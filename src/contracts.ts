@@ -12,8 +12,6 @@
 
 import type { CoreSeed } from './seed'
 import type { ColorResult, ColorReportRow, ReportLevel } from './model/color/derive'
-import { composite, contrast } from './model/color/math'
-import { STATE_TARGETS } from './model/color/targets'
 import type { LightResult } from './model/light'
 import type { MotionResult } from './model/motion'
 import type { SkeletonResult } from './model/skeleton'
@@ -354,25 +352,8 @@ export function auditContracts({ seed, tree, skeleton, color, light, motion }: C
     ),
   )
 
-  /* 状态叠墨：在声明的画布底上命中目标。 */
-  for (const mode of ['light', 'dark'] as const) {
-    const canvas = color.tree.surface.canvas[mode]
-    const inkHex = mode === 'light' ? '#000000' : '#FFFFFF'
-    for (const key of ['hover', 'pressed', 'disabled'] as const) {
-      const value = color.tree.state[key][mode]
-      const ratio = contrast(composite(inkHex, value.alpha, canvas.hex), canvas.hex)
-      rows.push(
-        row(
-          `state-target/${key}`,
-          `state.${key}（${mode}）在 surface.canvas 上`,
-          +ratio.toFixed(3),
-          STATE_TARGETS[key],
-          // 状态目标是「至少拉动多少」；8-bit 合成与 alpha 步长会让结果略高于目标，超过不算偏离。
-          ratio >= STATE_TARGETS[key] - 0.01,
-        ),
-      )
-    }
-  }
+  /* 状态 = 统一叠墨（固定 alpha 梯度），不承诺对比度；最坏态由 color report 的
+   * state-overlay 行只报告（叠墨后配对前景），不再有 state-target 合同。 */
 
   rows.push(...colorRows(color.report))
 

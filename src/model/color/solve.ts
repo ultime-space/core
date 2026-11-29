@@ -100,6 +100,8 @@ export interface AxisInkInput {
   dir: 'dark' | 'light'
   /** 复核面：按实际面栈取的极值面（浅最暗 / 深最亮），候选在它们上也要过门槛。 */
   verify?: Array<{ face: string; wcag: number }>
+  /** 尽力而为：轴域内无解时取轴端值（不抛错），由报告如实标注。 */
+  bestEffort?: boolean
 }
 
 /**
@@ -107,7 +109,7 @@ export interface AxisInkInput {
  * `dir 'dark'`：从声明底向黑极走（浅色模式墨 / 深色描边）；`'light'`：向白极走（深色模式墨）。
  * 起点夹在轴明度域内（锚定面可能高于轴顶，如浅色平台面）。
  */
-export function solveInk({ face, target, path, dir, verify = [] }: AxisInkInput): string {
+export function solveInk({ face, target, path, dir, verify = [], bestEffort = false }: AxisInkInput): string {
   const faceLstar = clamp(lstarOfHex(face), path.bottom, path.top)
   const step = (path.top - path.bottom) / 255
   const delta = dir === 'dark' ? -step : step
@@ -121,8 +123,55 @@ export function solveInk({ face, target, path, dir, verify = [] }: AxisInkInput)
   }
   const pole = path.at(end)
   if (pole !== previous && meets(pole, face, target, verify)) return pole
+  if (bestEffort) return pole
   throw new Error(`轴上不可达：目标 ${JSON.stringify(target)} 在声明底 ${face} 上无解（dir ${dir}）`)
 }
 
 /** 线：同一反解机制；锚定面与档位由调用方按「描边锚定平台面」给。 */
 export const solveLine = solveInk
+
+/* -------------------------------------------------------------------------- */
+/* 实心填充                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * 实心填充：按配对前景目标反解 tone（方向随模式，不随族翻转），色相 / 彩度系数保持；
+ * `preferredTone` 是锚点（语义 = 浅深切换中点 ±7，品牌 = seed 锚点），可行域内取离锚点最近的值；
+ * `verify` 是图元约束（填充作为图元对画布 ≥3:1 等），随扫描一起满足。
+ */
+export function solveFill({
+  hue,
+  chromaRatio,
+  onSide,
+  onColor,
+  target,
+  preferredTone = null,
+  verify = [],
+}: {
+  hue: number
+  chromaRatio: number
+  onSide: 'light' | 'dark'
+  onColor: string
+  target: number
+  preferredTone?: number | null
+  verify?: Array<{ face: string; wcag: number }>
+}): { tone: number; hex: string; solved: boolean } {
+  const light = onSide === 'light'
+  const dir = light ? -1 : 1
+  const start = light ? 100 : 0
+  const at = (tone: number) => fromOklch(tone, Math.min(chromaRatio * chromaMax(tone, hue), chromaMax(tone, hue)), hue)
+  const feasible = (tone: number): boolean =>
+    contrast(onColor, at(tone)) >= target && verify.every((item) => contrast(at(tone), item.face) >= item.wcag)
+  let limit: number | null = null
+  for (let i = 0; i <= 200; i++) {
+    const tone = start + dir * i * 0.5
+    if (feasible(tone)) {
+      limit = tone
+      break
+    }
+  }
+  if (limit == null) return { tone: light ? 0 : 100, hex: at(light ? 0 : 100), solved: false }
+  if (preferredTone == null) return { tone: limit, hex: at(limit), solved: true }
+  const tone = light ? Math.min(preferredTone, limit) : Math.max(preferredTone, limit)
+  return { tone, hex: at(tone), solved: true }
+}
