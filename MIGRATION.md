@@ -8,6 +8,24 @@
 
 > 3.0.0 按六步计划逐步落地（面阶 → 色轴 → 解算 → 色族与状态 → 检查 → 发版）；本节随导出面变动同步更新，发版前收口。
 
+### 已落（第 2 步 · 色轴与派生函数）
+
+**机制变化**
+
+- 新增**色轴模型**（color §4.2.6）：core 只承载原色值（色相 / 锚点明度 / 彩度系数 / tint 偏色），每族 10 档由派生函数生成（角色轴按 CIE L\* 曲线 96 → 26，中性轴极点之间等 L\* 96 → 黑极 3；彩度 = 色域上限 × 系数 × 包络）。官方产物五轴全量预生成，写进 `tokens.json` / `tokens.dtcg.json` 的 `color.axis` 档位段（`accent` / `default` / `success` / `warning` / `danger`，档名 1 最浅 → 10 最深），生成物不手改。
+- **seed 色相口径改为 OKLCH hue**：`primaryHue` 与 `semantics.*` 不再按 HSL 理解；语义三色改为定案整数色相（危险 29 / 警告 74 琥珀 / 成功 142），品牌默认从 222（HSL）改为 265（OKLCH，品牌色草案的解）。
+- **中性偏色改 tint 参数**：`color.neutral` 只剩 `tintHue`（null = 真中性）+ `tintChroma`（上限 0.02，两侧同 hue，沿明度包络极点自动收）；旧中性配方 / 温度（`preset` / `temperature` / `hue` / `chroma` / `fromTheme` / `toneCurve`）退役。
+- **旧档差模型整体退役**：`STEP_RATIOS`（functional / band-geo / band-geo-3）、`ladderCurve`、`canvasSymmetry` 与 12 档 tone 曲线灰阶不再存在；墨族 / 阴影墨的灰阶输入改由中性轴供值。
+- **seed 面层字段退役**：`canvasLight` / `canvasDark` / `canvasSymmetry` / `faceContrast` / `tintLight` / `tintDark` / `themeMix` 与 `alpha.*` 的 `card` / `float` / `sunken` 档删除（面阶载体由极点阶梯派生）；seed 只保留墨块三档 alpha 与 `scrimAlpha`。退役键在构建期报错。
+- 文字墨归颜色维度；typography 原料不含颜色（本次为声明性验收，骨架无改动）。
+
+**操作清单（追加）**
+
+5. seed 里的色相值全部换成 OKLCH hue；语义三色改 29 / 74 / 142，品牌色相按 OKLCH 重写（222 HSL ≈ 262 OKLCH，品牌草案定 265）。
+6. `color.neutral` 改写为 `{ "tintHue": null, "tintChroma": 0 }`（或偏色取值）；删除 `preset` / `stepRatio` / `fromTheme` / 分模式温度。
+7. 删除 `color.surface` 的画布 / tint / faceContrast / 面层 alpha 键；墨块三档保留。
+8. 需要色板的项目从 `color.axis.<role>.<1..10>` 取档；不要把轴档当面阶或语义角色。
+
 ### 已落（第 1 步 · 面阶与表面栈）
 
 **机制变化**

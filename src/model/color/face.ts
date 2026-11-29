@@ -21,6 +21,8 @@ import { clamp, parseHex, relLum, toHex } from './math'
 export const POLE_LIGHT = '#FBFBFB'
 /** 黑极：可用带（明度 0–6，宽 6）取一半余量 3.0 → 明度 3.0 → `#0B0B0B`。 */
 export const POLE_DARK = '#0B0B0B'
+/** 黑极明度（轴与阶梯共用的极点策略值；hex 是量化后的第一格）。 */
+export const POLE_DARK_LSTAR = 3
 /** 面阶级比（= 八分之九）。 */
 export const FACE_LEVEL_RATIO = 1.125
 /** 纸面（浅）：独立内容层，明度 100 只留给纸面。 */

@@ -75,13 +75,13 @@ const PRESETS: Preset<ThemeConfig>[] = [
     }),
   },
   {
-    id: 'paper-night',
-    label: '纸夜中性',
-    description: '中性灰走 paper-night 配方',
+    id: 'tinted-neutral',
+    label: '偏蓝中性',
+    description: '中性轴走 Element 式偏蓝 tint（250 / 0.02）',
     config: variant((draft) => {
       draft.tokens.seed.color = {
         ...draft.tokens.seed.color,
-        neutral: { ...draft.tokens.seed.color!.neutral, preset: 'paper-night' },
+        neutral: { tintHue: 250, tintChroma: 0.02 },
       }
     }),
   },

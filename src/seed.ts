@@ -8,8 +8,6 @@
  * `seedHash` 是 manifest 的可复现指纹；同一输入必须逐字节相同。
  */
 
-import type { NeutralInput, StepRatio } from './model/color/ramp'
-
 export type ThemeMode = 'light' | 'dark'
 export type OnSide = 'light' | 'dark'
 
@@ -40,33 +38,30 @@ export interface SemanticSeed {
   hue: number
 }
 
-export interface SurfaceAlpha {
-  card: number
-  float: number
-  sunken: number
+/** 墨块三档 alpha（浅 / 深各自声明；§7.2 分块手段，不承诺对比度）。 */
+export interface BlockAlpha {
   block: number
   blockLight: number
   blockStrong: number
 }
 
+/** 中性轴 tint 偏色：两侧同 hue、彩度 ≤ 0.02（§4.2.6）；null = 真中性。 */
+export interface NeutralSeed {
+  tintHue: number | null
+  tintChroma: number
+}
+
 export interface SurfaceSeed {
-  /** 画布来源：`neutral.<档>` 或直接 hex */
-  canvasLight: string
-  canvasDark: string
-  /** 两端画布到各自极点取同一对比度；null = 关闭 */
-  canvasSymmetry: number | { light: number; dark: number } | null
-  /** 面层目标：面对画布的对比度；null = 用固定 alpha */
-  faceContrast: { card?: number; float?: number; sunken?: number } | null
-  tintLight: string
-  tintDark: string
-  themeMix: number
-  alpha: { light: SurfaceAlpha; dark: SurfaceAlpha }
-  /** 遮罩 alpha；单值，不随模式 */
+  /** 墨块三档 alpha；面阶 / 浮层 / 凹陷由极点阶梯派生，不进 seed。 */
+  alpha: { light: BlockAlpha; dark: BlockAlpha }
+  /** 遮罩 alpha；单值，不随模式。 */
   scrimAlpha: number
 }
 
 export interface ColorSeed {
+  /** 品牌色相（OKLCH hue；3.0 起 seed 色相一律按 OKLCH 理解）。 */
   primaryHue: number
+  /** 锚点明度（OKLCH tone 0–1）。 */
   lightness: number
   chromaRatio: number
   /** 前景方向：按模式声明，浅色模式通常为 light，深色模式通常为 dark */
@@ -79,7 +74,8 @@ export interface ColorSeed {
   contrastAllow: ContrastAllow[]
   accent: AccentSeed
   semantics: Record<string, number | SemanticSeed>
-  neutral: NeutralInput & { stepRatio?: StepRatio }
+  /** 中性轴 tint 偏色参数 */
+  neutral: NeutralSeed
   surface: SurfaceSeed
 }
 
@@ -129,11 +125,12 @@ export type DeepPartial<T> = T extends (infer U)[] ? U[] : T extends object ? { 
 
 export type SeedInput = DeepPartial<CoreSeed>
 
-const SEMANTIC_HUES = { danger: 0, warning: 30, success: 150 }
+const SEMANTIC_HUES = { danger: 29, warning: 74, success: 142 }
 
 export const DEFAULT_SEED: CoreSeed = {
   color: {
-    primaryHue: 222,
+    /* seed 色相口径自 3.0 起为 OKLCH hue；品牌默认取品牌色草案的解（oklch 265）。 */
+    primaryHue: 265,
     lightness: 0.67,
     chromaRatio: 0,
     onSide: { light: 'light', dark: 'dark' },
@@ -149,18 +146,11 @@ export const DEFAULT_SEED: CoreSeed = {
       hueSeparation: 25,
     },
     semantics: SEMANTIC_HUES,
-    neutral: { preset: 'neutral', fromTheme: { chromaShare: 0 }, stepRatio: 'functional' },
+    neutral: { tintHue: null, tintChroma: 0 },
     surface: {
-      canvasLight: 'neutral.100',
-      canvasDark: 'neutral.950',
-      canvasSymmetry: { light: 1.12, dark: 1.28 },
-      faceContrast: { card: 1.1, float: 1.14, sunken: 1.07 },
-      tintLight: '#FFFFFF',
-      tintDark: '#FFFFFF',
-      themeMix: 0,
       alpha: {
-        light: { card: 0.62, float: 0.84, sunken: 0.06, block: 0.08, blockLight: 0.04, blockStrong: 0.12 },
-        dark: { card: 0.06, float: 0.1, sunken: 0.55, block: 0.35, blockLight: 0.22, blockStrong: 0.45 },
+        light: { block: 0.08, blockLight: 0.04, blockStrong: 0.12 },
+        dark: { block: 0.35, blockLight: 0.22, blockStrong: 0.45 },
       },
       scrimAlpha: 0.42,
     },
@@ -208,6 +198,26 @@ function merge<T>(base: T, patch: unknown): T {
   return out as T
 }
 
+/** 3.0 退役键 → 迁移提示；模型重建不迁就旧键，写错直接报错。 */
+const RETIRED_COLOR_KEYS: Record<string, string> = {
+  preset: 'color.neutral.preset 已在 3.0 退役：中性偏色改用 color.neutral.tintHue + tintChroma',
+  toneCurve: 'color.neutral.toneCurve 已在 3.0 退役：轴明度由派生函数产出',
+  fromTheme: 'color.neutral.fromTheme 已在 3.0 退役：主题彩度参与随轴模型重做',
+  temperature: 'color.neutral.temperature 已在 3.0 退役：tint 两侧同 hue，不再分模式配方',
+  stepRatio: 'color.neutral.stepRatio 已在 3.0 退役：档差模型（STEP_RATIOS）整体退役',
+  hue: 'color.neutral.hue 已在 3.0 退役：改用 tintHue',
+  chroma: 'color.neutral.chroma 已在 3.0 退役：改用 tintChroma（上限 0.02）',
+  canvasLight: 'color.surface.canvasLight 已在 3.0 退役：画布由极点阶梯产出',
+  canvasDark: 'color.surface.canvasDark 已在 3.0 退役：画布由极点阶梯产出',
+  canvasSymmetry: 'color.surface.canvasSymmetry 已在 3.0 退役：两端对称由极点阶梯保证',
+  faceContrast: 'color.surface.faceContrast 已在 3.0 退役：面阶改极点阶梯（级比 1.125）',
+  tintLight: 'color.surface.tintLight 已在 3.0 退役：中性偏色改用 color.neutral.tint*',
+  tintDark: 'color.surface.tintDark 已在 3.0 退役：中性偏色改用 color.neutral.tint*',
+  themeMix: 'color.surface.themeMix 已在 3.0 退役：面阶不再按主题混色',
+}
+
+const RETIRED_ALPHA_KEYS = new Set(['card', 'float', 'sunken'])
+
 /** 合并后的 seed：唯一入口；构建 / 契约 / 配置器共用。 */
 export function resolveSeed(input: SeedInput = {}): CoreSeed {
   const rawLight = (input as Record<string, unknown>).light as Record<string, unknown> | undefined
@@ -219,15 +229,31 @@ export function resolveSeed(input: SeedInput = {}): CoreSeed {
     }
   }
   const rawColor = (input as Record<string, unknown>).color as Record<string, unknown> | undefined
+  const rawNeutral = rawColor?.neutral as Record<string, unknown> | undefined
+  if (rawNeutral && typeof rawNeutral === 'object') {
+    for (const key of Object.keys(rawNeutral)) {
+      const retired = RETIRED_COLOR_KEYS[key]
+      if (retired) throw new Error(retired)
+    }
+  }
   const rawSurface = rawColor?.surface as Record<string, unknown> | undefined
   if (rawSurface && typeof rawSurface === 'object') {
-    const rawFace = rawSurface.faceContrast as Record<string, unknown> | undefined
-    if (rawFace && 'overlay' in rawFace) {
-      throw new Error('color.surface.faceContrast.overlay 已在 1.0 改为 float')
+    for (const key of Object.keys(rawSurface)) {
+      const retired = RETIRED_COLOR_KEYS[key]
+      if (retired) throw new Error(retired)
     }
     const rawAlpha = rawSurface.alpha as Record<string, unknown> | undefined
     for (const mode of ['light', 'dark']) {
       const alpha = rawAlpha?.[mode] as Record<string, unknown> | undefined
+      if (alpha && typeof alpha === 'object') {
+        for (const key of Object.keys(alpha)) {
+          if (RETIRED_ALPHA_KEYS.has(key)) {
+            throw new Error(
+              `color.surface.alpha.${mode}.${key} 已在 3.0 退役：面阶载体由极点阶梯派生，seed 只保留墨块三档`,
+            )
+          }
+        }
+      }
       if (alpha && 'overlay' in alpha) {
         throw new Error(`color.surface.alpha.${mode}.overlay 已在 1.0 改为 float`)
       }

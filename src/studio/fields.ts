@@ -6,10 +6,9 @@
  */
 
 import type { FieldSpec, GroupSpec } from '@ultime/studio'
-import { NEUTRAL_RECIPE_NAMES } from '../model/color/ramp'
 
 export const THEME_GROUPS: GroupSpec[] = [
-  { key: 'color', label: '颜色 · seed', description: '主题锚点 / 中性配方 / 画布对称', order: 10 },
+  { key: 'color', label: '颜色 · seed', description: '主题锚点 / 中性 tint 偏色', order: 10 },
   { key: 'skeleton', label: '骨架 · 参数', description: '圆角基座、档数与字号基准', order: 20 },
   { key: 'light', label: '光影 · 角度与光色', description: '全局光源角度与光色', order: 30 },
   { key: 'motion', label: '动效 · 步长', description: '时长 / 循环 / 延迟 / 曲线参数', order: 40 },
@@ -22,9 +21,8 @@ const seedPaths = {
   chromaRatio: '/tokens/seed/color/chromaRatio',
   onSideLight: '/tokens/seed/color/onSide/light',
   onSideDark: '/tokens/seed/color/onSide/dark',
-  neutralPreset: '/tokens/seed/color/neutral/preset',
-  canvasSymmetryLight: '/tokens/seed/color/surface/canvasSymmetry/light',
-  canvasSymmetryDark: '/tokens/seed/color/surface/canvasSymmetry/dark',
+  neutralTintHue: '/tokens/seed/color/neutral/tintHue',
+  neutralTintChroma: '/tokens/seed/color/neutral/tintChroma',
   radiusBase: '/tokens/seed/skeleton/radius/base',
   radiusLevels: '/tokens/seed/skeleton/radius/levels',
   fontSizeBase: '/tokens/seed/skeleton/fontSize/base',
@@ -89,33 +87,22 @@ const seedFields: FieldSpec[] = [
     hint: '带字实心面的对比度目标；不达标只警告',
   },
   {
-    path: seedPaths.neutralPreset,
-    label: '中性配方',
-    type: 'select',
+    path: seedPaths.neutralTintHue,
+    label: '中性 tint 色相',
+    type: 'hue',
     group: 'color',
-    options: NEUTRAL_RECIPE_NAMES.map((name) => ({ value: name, label: name })),
+    optional: true,
+    hint: '两侧同 hue；留空 = 真中性',
   },
   {
-    path: seedPaths.canvasSymmetryLight,
-    label: '画布对称 · 浅',
+    path: seedPaths.neutralTintChroma,
+    label: '中性 tint 彩度',
     type: 'slider',
     group: 'color',
-    min: 1,
-    max: 4,
-    suggested: { min: 1.08, max: 1.15 },
-    step: 0.01,
-    hint: '浅端到白的比值；低于浮层目标时浮层封顶为纯白',
-  },
-  {
-    path: seedPaths.canvasSymmetryDark,
-    label: '画布对称 · 深',
-    type: 'slider',
-    group: 'color',
-    min: 1,
-    max: 4,
-    suggested: { min: 1.24, max: 1.32 },
-    step: 0.01,
-    hint: '深端到黑的比值；越高越离开纯黑',
+    min: 0,
+    max: 0.02,
+    step: 0.001,
+    hint: '彩度上限 0.02，沿明度包络、极点自动收',
   },
   {
     path: seedPaths.radiusBase,

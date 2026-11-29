@@ -11,7 +11,17 @@ import { deriveMotion, type MotionResult } from './model/motion'
 import { deriveSkeleton, type SkeletonResult } from './model/skeleton'
 import { resolveSeed, seedHash, type CoreSeed, type SeedInput } from './seed'
 import { auditContracts, countByCategory, type ContractReport } from './contracts'
-import { isModeValue, isToken, token, walk, type ColorValue, type Group, type ModeValue, type Node } from './tree'
+import {
+  color,
+  isModeValue,
+  isToken,
+  token,
+  walk,
+  type ColorValue,
+  type Group,
+  type ModeValue,
+  type Node,
+} from './tree'
 import { SCHEMA_VERSION } from './version'
 
 export interface CoreResult {
@@ -35,6 +45,16 @@ function colorNodes(value: unknown): Node {
   if (isModeValue(value)) return token('color', value as ModeValue<ColorValue>)
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>).map(([key, child]) => [key, colorNodes(child)]),
+  )
+}
+
+/** 色轴段：五角色 × 10 档，档名 1（最浅）→ 10（最深）。 */
+function axisNodes(axes: ColorResult['axes']): Node {
+  return Object.fromEntries(
+    Object.entries(axes).map(([role, steps]) => [
+      role,
+      Object.fromEntries(steps.map((hex, i) => [String(i + 1), token('color', color(hex))])),
+    ]),
   )
 }
 
@@ -100,6 +120,7 @@ export function buildCore(input: SeedInput = {}): CoreResult {
     ...skeleton.tree,
     color: {
       surface: surfaceNodes(color.tree.surface),
+      axis: axisNodes(color.axes),
       ink: colorNodes(color.tree.ink),
       line: colorNodes(color.tree.line),
       tone: colorNodes(color.tree.tone),
@@ -156,6 +177,9 @@ function buildTiers(tree: Group): Record<string, string[]> {
       const face =
         (third === 'raised' || third === 'float' || third === 'inset') && (fourth === 'alpha' || fourth === 'solid')
       if (plain || face) add('surface', path)
+    }
+    if (top === 'color' && second === 'axis' && third && /^\d+$/.test(path[3] ?? '')) {
+      add('axis', path)
     }
   })
   for (const list of Object.values(tiers)) {
