@@ -9,7 +9,7 @@ import { toOklch } from '../src/model/color/oklch'
 const toneOf = (result: CoreResult, name: string) =>
   (result.tree.color as Record<string, any>).tone[name] as Record<string, any>
 
-describe('core 3.0 · 色族、语义色与状态（§4.4）', () => {
+describe('core 3.0 · 色族、语义色与状态', () => {
   const result = buildCore()
   const faces = (result.tree.color as Record<string, any>).surface
 

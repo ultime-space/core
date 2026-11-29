@@ -35,19 +35,19 @@ function baseHex(result: CoreResult, ref: string, mode: 'light' | 'dark'): strin
   throw new Error(`未知声明底引用：${ref}`)
 }
 
-const RATIO_BAND = 0.02 // 面间比值的 8-bit 量化带（对比度与描边 §2.2）
+const RATIO_BAND = 0.02 // 面间比值的 8-bit 量化容差
 
 describe('core 3.0 · 面阶与表面栈（极点阶梯 + 双载体）', () => {
   const result = buildCore()
   const surface = (result.tree.color as any).surface
 
-  it('极点与级比按定案取值（可用带一半：白 1.5 / 黑 3.0；级比 1.125）', () => {
+  it('极点取可用带一半余量（白 1.5 / 黑 3.0），级比 1.125', () => {
     expect(POLE_LIGHT).toBe('#FBFBFB')
     expect(POLE_DARK).toBe('#0B0B0B')
     expect(FACE_LEVEL_RATIO).toBe(1.125)
   })
 
-  it('画布与平台面合成读数与 surface §7.1 一致', () => {
+  it('画布与平台面合成读数按极点阶梯公式落值', () => {
     expect(surface.canvas.$value.light.hex).toBe('#EEEEEE')
     expect(surface.canvas.$value.dark.hex).toBe('#0B0B0B')
     const raised = faceOf(result, 'raised')

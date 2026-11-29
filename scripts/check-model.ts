@@ -30,10 +30,7 @@ const walkFiles = (dir: string): string[] => {
 const IMPORT = /(?:\sfrom\s+|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
 const stripComments = (code: string): string => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
 
-/**
- * 允许的第三方运行时依赖（白名单，精确到「文件前缀 × 包名」）：
- *   · apca-w3 只进 model/color/solve.ts——感知目标（APCA Lc）的官方实现，3.0 第 3 步定案。
- */
+/** 允许的第三方运行时依赖（白名单，精确到「文件前缀 × 包名」）。 */
 const ALLOWED_EXTERNAL: Array<{ file: string; spec: string }> = [{ file: 'model/color/solve.ts', spec: 'apca-w3' }]
 
 const categoryOf = (rel: string): string | null => {

@@ -1,8 +1,7 @@
 /**
- * seed.ts — 内核唯一的可编辑输入
- * ---------------------------------------------------------------------------
- * seed 只记录参数，不记录派生结果：颜色锚点 / 中性配方 / 画布对称 / 面目标 /
- * 圆角基座 / 字体栈 / 光源参数 / 动效步长。档位值由 `buildCore` 派生。
+ * 内核唯一的可编辑输入：seed 只记录参数，不记录派生结果——
+ * 颜色锚点 / 中性偏色 / 语义族 / 墨块 alpha / 圆角基座 / 字体栈 / 光源参数 / 动效步长。
+ * 档位值由 `buildCore` 派生。
  *
  * 读取顺序：项目 JSON（JSONC）→ `resolveSeed` 深合并默认值 → 派生。
  * `seedHash` 是 manifest 的可复现指纹；同一输入必须逐字节相同。
@@ -29,7 +28,7 @@ export interface AccentSeed {
 }
 
 export interface SemanticSeed {
-  /** OKLCH 色相（语义定案整数：29 / 74 / 142）。 */
+  /** OKLCH 色相。 */
   hue: number
   /** 浅深切换中点（CIE L*）；实心面取中点 ±7 L*；缺省 60。 */
   mid?: number
@@ -37,14 +36,14 @@ export interface SemanticSeed {
   chromaFactor?: number
 }
 
-/** 墨块三档 alpha（浅 / 深各自声明；§7.2 分块手段，不承诺对比度）。 */
+/** 墨块三档 alpha（浅 / 深各自声明；分块手段，不承诺对比度）。 */
 export interface BlockAlpha {
   block: number
   blockLight: number
   blockStrong: number
 }
 
-/** 中性轴 tint 偏色：两侧同 hue、彩度 ≤ 0.02（§4.2.6）；null = 真中性。 */
+/** 中性轴 tint 偏色：两侧同 hue、彩度 ≤ 0.02；null = 真中性。 */
 export interface NeutralSeed {
   tintHue: number | null
   tintChroma: number
@@ -58,7 +57,7 @@ export interface SurfaceSeed {
 }
 
 export interface ColorSeed {
-  /** 品牌色相（OKLCH hue；3.0 起 seed 色相一律按 OKLCH 理解）。 */
+  /** 品牌色相（OKLCH hue）。 */
   primaryHue: number
   /** 锚点明度（OKLCH tone 0–1）。 */
   lightness: number
@@ -125,7 +124,6 @@ export type SeedInput = DeepPartial<CoreSeed>
 
 export const DEFAULT_SEED: CoreSeed = {
   color: {
-    /* seed 色相口径自 3.0 起为 OKLCH hue；品牌默认取品牌色草案的解（oklch 265）。 */
     primaryHue: 265,
     lightness: 0.67,
     chromaRatio: 0,
@@ -137,7 +135,6 @@ export const DEFAULT_SEED: CoreSeed = {
       chromaFloor: 0.05,
       hueSeparation: 25,
     },
-    /* 语义三色：OKLCH 整数色相 + 浅深切换中点（CIE L*）。 */
     semantics: {
       danger: { hue: 29, mid: 52 },
       warning: { hue: 74, mid: 64 },
@@ -195,7 +192,7 @@ function merge<T>(base: T, patch: unknown): T {
   return out as T
 }
 
-/** 3.0 退役键 → 迁移提示；模型重建不迁就旧键，写错直接报错。 */
+/** 退役键 → 迁移提示；写错直接报错，不静默迁移。 */
 const RETIRED_COLOR_KEYS: Record<string, string> = {
   preset: 'color.neutral.preset 已在 3.0 退役：中性偏色改用 color.neutral.tintHue + tintChroma',
   toneCurve: 'color.neutral.toneCurve 已在 3.0 退役：轴明度由派生函数产出',
@@ -226,6 +223,9 @@ export function resolveSeed(input: SeedInput = {}): CoreSeed {
     }
   }
   const rawColor = (input as Record<string, unknown>).color as Record<string, unknown> | undefined
+  if (rawColor && 'solidTarget' in rawColor) {
+    throw new Error('color.solidTarget 已在 3.0 退役：配对前景按角色定档（品牌 / 中性 4.5、语义 3.0）')
+  }
   const rawNeutral = rawColor?.neutral as Record<string, unknown> | undefined
   if (rawNeutral && typeof rawNeutral === 'object') {
     for (const key of Object.keys(rawNeutral)) {
@@ -268,11 +268,6 @@ export function resolveSeed(input: SeedInput = {}): CoreSeed {
       typeof value === 'number' ? { hue: value } : value,
     ]),
   )
-  for (const key of ['solidTarget']) {
-    const raw = (input as Record<string, unknown>).color as Record<string, unknown> | undefined
-    if (raw && key in raw)
-      throw new Error(`color.${key} 已在 3.0 退役：配对前景按角色定档（品牌 / 中性 4.5、语义 3.0）`)
-  }
   const rawAccent = rawColor?.accent as Record<string, unknown> | undefined
   if (rawAccent && typeof rawAccent === 'object') {
     for (const key of ['pull', 'identityBudget', 'stateSteps']) {

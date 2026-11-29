@@ -6,7 +6,7 @@ import { apcaLc, neutralAxisPath, solveInk } from '../src/model/color/solve'
 import { INK_TARGETS, LINE_TARGETS } from '../src/model/color/targets'
 import { contrast } from '../src/model/color/math'
 
-/* 对比度与描边 §3.1 定值：浅墨对画布 / 深墨对盖纸面浮层，线锚定平台面。 */
+/* 浅墨对画布 / 深墨对盖纸面浮层，线锚定平台面。 */
 const OFFICIAL = {
   ink: {
     light: { primary: '#2E2E2E', secondary: '#4F4F4F', tertiary: '#797979' },
