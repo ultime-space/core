@@ -13,7 +13,7 @@ const TIERS = {
   motion: ['motion.duration.1', 'motion.easing.standard'],
 }
 
-const manifest = JSON.stringify({ schemaVersion: '7.0.0', tiers: TIERS })
+const manifest = JSON.stringify({ schemaVersion: '8.0.0', tiers: TIERS })
 
 const contextWith = (files: Record<string, string>): ChecksRuleContext => ({
   workspaceRoot: '/workspace',
