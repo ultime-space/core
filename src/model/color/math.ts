@@ -58,7 +58,9 @@ export const CONTRAST = {
 
 const srgbToLin = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 
-/* 同一个面或候选色在一轮反解里会被反复求亮度；按原文缓存，输入不变则结果不变。 */
+/* 同一个面或候选色在一轮反解里会被反复求亮度；按原文缓存，输入不变则结果不变。
+   长寿命进程反复换 seed 派生时色集合不受本模块控制，按插入顺序淘汰防止无界增长。 */
+const LUMINANCE_CACHE_LIMIT = 10_000
 const luminanceCache = new Map<string, number>()
 
 export const relLum = (hex: string): number => {
@@ -66,6 +68,10 @@ export const relLum = (hex: string): number => {
   if (cached !== undefined) return cached
   const [r, g, b] = parseHex(hex).map((c) => srgbToLin(c / 255))
   const value = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  if (luminanceCache.size >= LUMINANCE_CACHE_LIMIT) {
+    const oldest = luminanceCache.keys().next().value
+    if (oldest !== undefined) luminanceCache.delete(oldest)
+  }
   luminanceCache.set(hex, value)
   return value
 }

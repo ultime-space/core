@@ -43,4 +43,26 @@ describe('派生入口：轴取值与反解结果固定', () => {
       solveFill({ hue: 265, chromaRatio: 0.8, onSide: 'light', onColor: '#FFFFFF', target: 4.5, preferredTone: 55 }),
     ).toEqual({ tone: 55, hex: '#3665E3', solved: true })
   })
+
+  it('填充反解：轴域内无解时退极点并标记未解', () => {
+    expect(solveFill({ hue: 265, chromaRatio: 0.8, onSide: 'light', onColor: '#FFFFFF', target: 100 })).toEqual({
+      tone: 0,
+      hex: '#000000',
+      solved: false,
+    })
+  })
+
+  it('填充反解：非单调 verify 下锚点不可达时退回首解', () => {
+    expect(
+      solveFill({
+        hue: 265,
+        chromaRatio: 0.8,
+        onSide: 'light',
+        onColor: '#FFFFFF',
+        target: 4.5,
+        preferredTone: 20,
+        verify: [{ face: '#010B46', wcag: 3 }],
+      }),
+    ).toEqual({ tone: 57.5, hex: '#416FE5', solved: true })
+  })
 })

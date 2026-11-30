@@ -167,11 +167,11 @@ importers:
   .:
     dependencies:
       '@ultime/cli':
-        specifier: ^0.5.1
-        version: 0.5.1
+        specifier: ^0.5.2
+        version: 0.5.2
       '@ultime/studio':
-        specifier: ^0.4.1
-        version: 0.4.1
+        specifier: ^0.4.2
+        version: 0.4.2
     devDependencies:
       '@arethetypeswrong/core':
         specifier: ^0.18.5
@@ -890,12 +890,12 @@ packages:
     engines: {node: '>=22.18'}
     hasBin: true
 
-  '@ultime/cli@0.5.1':
-    resolution: {integrity: sha512-u/lkc+hUirJDZmC6DqWlOcsR4zTuMVB8SiUuk6nlXq3+rM9uSZpjQp9ciN+lmpxbfH6qfvE1RcOeuQLILwHQzw==}
+  '@ultime/cli@0.5.2':
+    resolution: {integrity: sha512-jLRhrpVJ0OxDPynmkdM5EOh9rAUzoRYF81/A12WWh5IebguNog5vDOfOF+3s+4EdTHGtNl8CgkOJfCbQPGvavg==}
     engines: {node: '>=22.18'}
 
-  '@ultime/studio@0.4.1':
-    resolution: {integrity: sha512-B5RR4VluPva5HOkB+ioeXERDdIWJ0SHsVH1lnr0v99TvLkLmM2yVuSAxxrU06jqhyeSxY6hEmQ/6w+fNIzMaaA==}
+  '@ultime/studio@0.4.2':
+    resolution: {integrity: sha512-UnQHfNPunqbH0rPwUkXTsp78//b0sU9SIBvyJKmcBgarLGmQ7yceIgDvH/lU9X9H/kBUqeRefoLfcP3znc/MWA==}
     engines: {node: '>=22.18'}
 
   '@vitest/browser-preview@5.1.1':
@@ -2004,11 +2004,11 @@ snapshots:
 
   '@ultime/checks@0.6.2':
     dependencies:
-      '@ultime/cli': 0.5.1
+      '@ultime/cli': 0.5.2
 
-  '@ultime/cli@0.5.1': {}
+  '@ultime/cli@0.5.2': {}
 
-  '@ultime/studio@0.4.1': {}
+  '@ultime/studio@0.4.2': {}
 
   '@vitest/browser-preview@5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@arethetypeswrong/core@0.18.5)(@types/node@22.20.5)(esbuild@0.28.2)(publint@0.3.25)(tsx@4.23.15)(typescript@5.9.3)(unplugin-unused@0.6.0))(vitest@5.1.1)':
     dependencies:
