@@ -9,7 +9,7 @@
 import { okL, AXIS_L } from './axis'
 import { POLE_DARK_LSTAR } from './face'
 import { clamp, contrast, lstar } from './math'
-import { chromaMax, fromOklch, oklchToHex } from './oklch'
+import { chromaMax, oklchToHex } from './oklch'
 import type { ContrastTarget } from './targets'
 
 /** 轴路径：明度域（CIE L*）+ 取值函数；求解沿它扫描 8-bit 格。 */
@@ -26,7 +26,7 @@ export function neutralAxisPath(): AxisPath {
   return {
     top,
     bottom,
-    at: (lstar) => fromOklch(okL(lstar), 0, 0),
+    at: (lstar) => oklchToHex(okL(lstar), 0, 0),
   }
 }
 
@@ -80,6 +80,7 @@ export const solveLine = solveInk
 /**
  * 实心填充：按配对前景目标反解 tone（方向随模式），色相 / 彩度系数保持；
  * `preferredTone` 是锚点，可行域内取离锚点最近的值；`verify` 的约束随扫描一起满足。
+ * 0.5 步长与首解即停是结果契约；自定义 verify 不保证单调，不能改用二分而不改结果。
  */
 export function solveFill({
   hue,
@@ -101,24 +102,32 @@ export function solveFill({
   const light = onSide === 'light'
   const dir = light ? -1 : 1
   const start = light ? 100 : 0
-  const at = (tone: number) => {
+  const at = (tone: number): string => {
     const max = chromaMax(tone, hue)
     return oklchToHex(tone, Math.min(chromaRatio * max, max), hue)
   }
-  const feasible = (tone: number): boolean =>
-    contrast(onColor, at(tone)) >= target && verify.every((item) => contrast(at(tone), item.face) >= item.wcag)
+  /* 同一个 tone 的换算结果在约束复核与最终返回里会用到多次，只算一次。 */
+  const feasible = (hex: string): boolean =>
+    contrast(onColor, hex) >= target && verify.every((item) => contrast(hex, item.face) >= item.wcag)
   let limit: number | null = null
+  let limitHex = ''
   for (let i = 0; i <= 200; i++) {
     const tone = start + dir * i * 0.5
-    if (feasible(tone)) {
+    const hex = at(tone)
+    if (feasible(hex)) {
       limit = tone
+      limitHex = hex
       break
     }
   }
-  if (limit == null) return { tone: light ? 0 : 100, hex: at(light ? 0 : 100), solved: false }
-  if (preferredTone == null) return { tone: limit, hex: at(limit), solved: true }
+  if (limit == null) {
+    const pole = light ? 0 : 100
+    return { tone: pole, hex: at(pole), solved: false }
+  }
+  if (preferredTone == null) return { tone: limit, hex: limitHex, solved: true }
   const preferred = light ? Math.min(preferredTone, limit) : Math.max(preferredTone, limit)
   /* 锚点只在可行域内取；不可达时退回边界，不输出未复核的值。 */
-  const tone = feasible(preferred) ? preferred : limit
-  return { tone, hex: at(tone), solved: true }
+  const preferredHex = at(preferred)
+  if (feasible(preferredHex)) return { tone: preferred, hex: preferredHex, solved: true }
+  return { tone: limit, hex: limitHex, solved: true }
 }

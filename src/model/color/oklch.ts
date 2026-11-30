@@ -73,7 +73,9 @@ export function toOklch(hex: string): Oklch {
 export function chromaMax(tone: number, hue: number): number {
   const l = clamp(tone / 100, 0, 1)
   const hr = (hue * Math.PI) / 180
-  const at = (c: number) => oklabToSrgb01({ L: l, a: c * Math.cos(hr), b: c * Math.sin(hr) })
+  const cos = Math.cos(hr)
+  const sin = Math.sin(hr)
+  const at = (c: number) => oklabToSrgb01({ L: l, a: c * cos, b: c * sin })
   let lo = 0
   let hi = 0.4
   if (inGamut(at(hi))) return hi

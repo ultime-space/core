@@ -538,7 +538,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   }) => {
     const ratio = +contrast(row.hex, row.bg).toFixed(2)
     const gate = row.target.gate ?? row.target.target
-    const level: ReportLevel = ratio >= row.target.target ? 'pass' : ratio >= gate ? 'warn' : 'deviation'
+    const level: ReportLevel = classifyContrast(ratio, row.target.target, gate)
     report.push({
       id: row.id,
       token: row.token,
