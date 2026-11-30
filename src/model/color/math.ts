@@ -17,15 +17,15 @@ export function parseHex(hex: string): [number, number, number] {
           .map((c) => c + c)
           .join('')
       : v
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as [number, number, number]
+  return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)]
 }
 
-export const toHex = (rgb: number[]): string =>
-  '#' +
-  rgb
-    .map((c) => clamp(Math.round(c), 0, 255).toString(16).padStart(2, '0'))
-    .join('')
-    .toUpperCase()
+/** 三通道 0–255 → '#RRGGBB'；逐通道四舍五入并裁到字节域。 */
+export const toHex = (rgb: number[]): string => {
+  const byte = (value: number): number => clamp(Math.round(value), 0, 255)
+  const packed = (byte(rgb[0]) << 16) | (byte(rgb[1]) << 8) | byte(rgb[2])
+  return `#${packed.toString(16).padStart(6, '0').toUpperCase()}`
+}
 
 /** 任意两色混合：weight = b 的占比。 */
 export const mix = (a: string, b: string, weight: number): string => {
@@ -58,9 +58,16 @@ export const CONTRAST = {
 
 const srgbToLin = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
 
+/* 同一个面或候选色在一轮反解里会被反复求亮度；按原文缓存，输入不变则结果不变。 */
+const luminanceCache = new Map<string, number>()
+
 export const relLum = (hex: string): number => {
+  const cached = luminanceCache.get(hex)
+  if (cached !== undefined) return cached
   const [r, g, b] = parseHex(hex).map((c) => srgbToLin(c / 255))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const value = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  luminanceCache.set(hex, value)
+  return value
 }
 
 const CIE_LSTAR_MIN_Y = 216 / 24389
@@ -72,6 +79,7 @@ export const lstarOf = (y: number): number => (y > CIE_LSTAR_MIN_Y ? 116 * Math.
 export const lstar = (hex: string): number => lstarOf(relLum(hex))
 
 export const contrast = (a: string, b: string): number => {
-  const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p)
-  return (x + 0.05) / (y + 0.05)
+  const la = relLum(a)
+  const lb = relLum(b)
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)
 }
