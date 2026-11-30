@@ -105,8 +105,8 @@
     "prepare": "vp config --no-agent"
   },
   "dependencies": {
-    "@ultime/cli": "^0.5.1",
-    "@ultime/studio": "^0.4.1"
+    "@ultime/cli": "^0.5.2",
+    "@ultime/studio": "^0.4.2"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
