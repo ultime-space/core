@@ -5,13 +5,13 @@ import {
   AXIS_CHROMA_FACTOR,
   AXIS_L,
   AXIS_STEPS,
-  SEMANTIC_HUES,
   TINT_CHROMA_MAX,
   deriveAxis,
   deriveNeutralAxis,
   deriveRoleAxes,
 } from '../src/model/color/axis'
 import { chromaMax, toOklch } from '../src/model/color/oklch'
+import { lstar } from '../src/model/color/math'
 
 const hueDelta = (hue: number, target: number): number => Math.abs(((hue - target + 540) % 360) - 180)
 
@@ -23,8 +23,18 @@ describe('core 3.0 · 色轴与派生函数', () => {
     expect(TINT_CHROMA_MAX).toBe(0.02)
   })
 
-  it('语义三色用固定整数色相 29 / 74 / 142', () => {
-    expect(SEMANTIC_HUES).toEqual({ danger: 29, warning: 74, success: 142 })
+  it('语义三色色相以 seed 为唯一真源（默认 29 / 74 / 142）', () => {
+    const axes = deriveRoleAxes({ accentHue: 265 })
+    for (const [name, hue] of [
+      ['danger', 29],
+      ['warning', 74],
+      ['success', 142],
+    ] as const) {
+      expect(hueDelta(toOklch(axes[name][4]).hue, hue)).toBeLessThanOrEqual(1)
+    }
+    const custom = buildCore({ color: { semantics: { danger: { hue: 20 } } } })
+    expect(hueDelta(toOklch(custom.color.axes.danger[4]).hue, 20)).toBeLessThanOrEqual(1)
+    expect(hueDelta(toOklch(custom.color.families.danger.light.fill).hue, 20)).toBeLessThanOrEqual(1)
   })
 
   it('中性轴：极点之间等 L*，无 tint 时为纯中性灰', () => {
@@ -53,23 +63,31 @@ describe('core 3.0 · 色轴与派生函数', () => {
   it('角色轴：彩度 = 色域上限 × 系数 × 包络，色相全程保持', () => {
     const axis = deriveAxis({ hue: 265, chromaFactor: 0.8 })
     expect(axis).toHaveLength(10)
-    const darkest = AXIS_L[9]
-    const bound = chromaMax(((darkest + 16) / 116) * 100, 265)
     for (const hex of axis) {
       const ok = toOklch(hex)
-      expect(hueDelta(ok.hue, 265)).toBeLessThanOrEqual(3)
-      expect(ok.chroma).toBeLessThanOrEqual(bound + 1e-6)
+      /* 近中性档的 hex 量化会带来色相噪声，只在彩度有意义时验色相。 */
+      if (ok.chroma >= 0.02) expect(hueDelta(ok.hue, 265)).toBeLessThanOrEqual(5)
+      expect(ok.chroma).toBeLessThanOrEqual(0.8 * chromaMax(ok.tone, 265) + 1e-6)
     }
   })
 
-  it('五角色轴：accent 由原色驱动、default 为中性轴、语义三色固定色相', () => {
-    const axes = deriveRoleAxes({ accentHue: 265, tint: { tintHue: 250, tintChroma: 0.02 } })
+  it('角色轴 10 档的实际 CIE L* 对齐 AXIS_L', () => {
+    const axes = buildCore().color.axes
+    for (const role of ['accent', 'success', 'warning', 'danger'] as const) {
+      axes[role].forEach((hex, i) => {
+        expect(Math.abs(lstar(hex) - AXIS_L[i])).toBeLessThanOrEqual(0.6)
+      })
+    }
+  })
+
+  it('五角色轴：accent 由原色驱动、default 为官方中性轴、语义三色固定色相', () => {
+    const axes = deriveRoleAxes({ accentHue: 265 })
     expect(Object.keys(axes).sort()).toEqual(['accent', 'danger', 'default', 'success', 'warning'])
     expect(hueDelta(toOklch(axes.accent[4]).hue, 265)).toBeLessThanOrEqual(1)
     expect(hueDelta(toOklch(axes.warning[4]).hue, 74)).toBeLessThanOrEqual(1)
     expect(hueDelta(toOklch(axes.success[4]).hue, 142)).toBeLessThanOrEqual(1)
     expect(hueDelta(toOklch(axes.danger[4]).hue, 29)).toBeLessThanOrEqual(1)
-    expect(axes.default).toEqual(deriveNeutralAxis({ tintHue: 250, tintChroma: 0.02 }))
+    expect(axes.default).toEqual(deriveNeutralAxis())
   })
 
   it('官方产物五轴全量预生成（档位段 5 × 10）', () => {

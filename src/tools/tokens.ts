@@ -6,7 +6,7 @@
  */
 
 import { buildCore, buildManifest, type CoreResult } from '../build'
-import { treeToCss, treeToDtcg, treeToJson } from '../exporters'
+import { treeToCss, treeToDtcg, treeToJson, type ColorFormat } from '../exporters'
 import type { SeedInput } from '../seed'
 import type { OutputFile } from './types'
 
@@ -20,6 +20,8 @@ export interface ExportTokensOptions {
   includeManifest?: boolean
   /** 已算好的 manifest；调用方已有结果时避免重复计算。 */
   manifest?: ReturnType<typeof buildManifest>
+  /** CSS 颜色编译目标；省略 = `oklch`（现代基线）。 */
+  colorFormat?: ColorFormat
 }
 
 export const DEFAULT_DIR = 'ultime-tokens'
@@ -29,7 +31,7 @@ export const DEFAULT_PLATFORMS: TokenPlatform[] = ['css', 'json', 'dtcg']
 export function emitTokens(result: CoreResult, options: ExportTokensOptions = {}): OutputFile[] {
   const platforms = options.platforms ?? DEFAULT_PLATFORMS
   const all: Array<[string, string]> = []
-  if (platforms.includes('css')) all.push(['tokens.css', treeToCss(result)])
+  if (platforms.includes('css')) all.push(['tokens.css', treeToCss(result, { colorFormat: options.colorFormat })])
   if (platforms.includes('json')) all.push(['tokens.json', `${JSON.stringify(treeToJson(result), null, 2)}\n`])
   if (platforms.includes('dtcg')) all.push(['tokens.dtcg.json', `${JSON.stringify(treeToDtcg(result), null, 2)}\n`])
   if (options.includeManifest !== false) {

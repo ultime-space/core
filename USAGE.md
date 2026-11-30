@@ -1,7 +1,7 @@
 # 使用说明
 
 > 定位：`@ultime/core` 的完整用法：统一出口、选择与定制、模型、Web 消费、CLI、产物与目录。
-> 适用版本：2.0.x
+> 适用版本：3.0.0（未发布）
 > 关系：安装与最小示例见 [README](./README.md)；设计取舍见 [`DESIGN.md`](./DESIGN.md)；迁移见 [`MIGRATION.md`](./MIGRATION.md)；机检见 [`CHECKS.md`](./CHECKS.md)。
 
 ## 统一出口
@@ -57,25 +57,23 @@ result.selected      // 配置了 selection / derivation 时才存在
 
 > 为什么是一棵树、为什么派生优先、数值出处怎么定：设计取舍见 [DESIGN.md](./DESIGN.md)，本节只写机制。
 
-```text
-seed（少量可编辑输入）
-      │
-      ▼
-buildCore：schema + derive + check
-      │
-      ▼
-树（DTCG 形态：token / group / 模式值）
-      │
-      ├── CSS 变量
-      ├── 原生 JSON
-      └── DTCG 交换格式 + manifest
+```mermaid
+flowchart LR
+    seed[seed · 少量可编辑输入] --> build[buildCore · schema + derive + check]
+    build --> tree[树 · DTCG 形态 · token / group / 模式值]
+    tree --> css[CSS 变量]
+    tree --> json[原生 JSON]
+    tree --> dtcg[DTCG 交换格式 + manifest]
 ```
 
-- **seed 是唯一输入**：色相 / 彩度 / 中性配方 / 画布对称 / 面目标 / 前景端点 / 启用模式 / 圆角基座 / 字号基准 / 字体栈 / 光源方向与光色 / 受光边 alpha / 动效步长。
+读法：A → B 表示 A 产出 B；`buildCore` 是唯一装配点，四类产物同一棵树的翻译。
+
+- **seed 是唯一输入**：品牌色相与锚点 / 彩度系数 / 语义三色（色相 + 中点）/ 前景方向与端点 / 启用模式 / 圆角基座 / 字号基准 / 字体栈 / 光源方向与光色 / 受光边 alpha / 动效步长 / 墨块三档 alpha。官方中性轴不带偏色；需要偏色轴时在业务侧调用 `deriveNeutralAxis(tint)` 或对产物用 `color-mix`。
+- **面阶与色轴不进 seed**：画布 / 平台面两级由极点阶梯派生（级比 1.125），五角色轴 10 档由派生函数生成（`color.axis`）；文字墨 / 线 = 中性轴上实色（WCAG 目标 ceiling 反解，target / gate 分列）。
 - **树只有两种节点**：`token`（`$type` / `$value`）与 `group`；组只做分隔，不承载语义。
 - **类别不是包**：`skeleton` / `color` / `light` / `motion` 是同一棵树里的类别，可按类别整块裁剪。
 - **光影五槽**：`highlight.key` / `highlight.ambient` / `shade.key` / `shadow` / `occlusion`；静态 tokens 只表达 `convex`，`flat` / `concave` 走 `solveLight`。
-- **模式是作用域**：颜色与 `highlight.key` / `shade.key` 的值是 `{ light, dark }`；写进 CSS 时变成一条 `light-dark(浅, 深)`。
+- **模式是作用域**：颜色与 `highlight.key` / `shade.key` 的值是 `{ light, dark }`；写进 CSS 时变成一条 `light-dark(浅, 深)`。颜色默认 `oklch()`，旧基线用 `colorFormat: 'hex'` 编译同一份值。
 - **语义不在树里**：`gap.*` / `type.*` / `border.*` 只写路径，归可选的语义表。
 - **实心面前景独立**：每个色族有 `tone.{族}.solid.foreground`；`ink` 只用于中性面，彩色实心面必须用 `foreground`。
 
@@ -93,17 +91,33 @@ font-size: var(--fs-4);
 line-height: var(--lh-3);
 border-radius: var(--radius-5);
 
-background: var(--color-surface-raised);
+background: var(--color-surface-raised-alpha);
 color: var(--color-ink-primary);
-border-color: var(--color-line-2);
+border-color: var(--color-line-control);
 
 box-shadow: var(--shadow-2);
 transition: opacity var(--motion-duration-2) var(--motion-easing-standard);
 
 /* 实心填充：文字必须用该族的 foreground */
-background: var(--color-tone-primary-solid-fill-rest);
+background: var(--color-tone-primary-solid-fill);
 color: var(--color-tone-primary-solid-foreground);
+
+/* 状态 = 材料 + 统一 alpha；官方四态按同侧统一（浅色黑墨 / 深色白墨） */
+.state-hover::after {
+  background: var(--color-state-hover);
+}
+
+/* 深浅混合的底：按底选墨，与文字同一规则 */
 ```
+
+```js
+import { deriveState } from '@ultime/core/tools'
+
+const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
+// 深底 → 白墨；mix === 'color-mix(in oklab, #FFFFFF 6.5%, transparent)'
+```
+
+`deriveState(base, step)` 返回 `{ ink, alpha, solid, mix }`：底的实际 CIE L* ≥ 50 用黑墨、否则白墨；四档 alpha 统一为 disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%。
 
 颜色模式由 `color-scheme` 解析：缺省跟随系统，显式选择只改语境。
 
@@ -123,7 +137,7 @@ color: var(--color-tone-primary-solid-foreground);
 
 | 入口 | 提供 |
 |---|---|
-| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / 树工具 / 合同 / 版本 |
+| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `deriveState` / 树工具 / 合同 / 版本 |
 | `@ultime/core/exporters` | `treeToCss` / `treeToJson` / `treeToDtcg`；只读树 |
 | `@ultime/core/tools` | 统一管线 `resolveThemeConfig` / `exportTheme` / `exportThemeArtifacts`；构建计划 `planProject`；产物出口 `exportTokens` / `emitTokens`；选择 / 派生 `selectBuild` / `selectTree` / `deriveTree`；默认值；配置校验；语义表模板 / `exportSemantics` / `semanticsToCss` |
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验映射 / 预览 / 导出；选择 / 派生 API 由 tools 提供并 re-export；渐变判断：`planGradient` |
@@ -154,7 +168,7 @@ const files = exportTokens({
 })
 ```
 
-已有 `CoreResult` 时用 `emitTokens`：它不重新派生、不做选择或诊断，只按平台编排产物；传 `includeManifest: false` 可跳过 `kernel.json`，用于配置器的定制导出。
+已有 `CoreResult` 时用 `emitTokens`：派生、选择与诊断由上游完成后传入，它只按平台编排产物；传 `includeManifest: false` 可跳过 `kernel.json`，用于配置器的定制导出。
 
 按类别裁剪 CSS：
 
@@ -206,7 +220,7 @@ CLI、库 API 与 `core/studio` 都走 `tools/pipeline`：默认配置与自定�
 ## 目录
 
 ```text
-packages/core/
+@ultime/core/
 ├── bin/ultime.js               CLI 薄入口（ultime-core → dist/cli.js）
 ├── src/
 │   ├── cli/                    命令：init / build / inspect / schema + 配置读写

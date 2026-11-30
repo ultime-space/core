@@ -38,7 +38,7 @@
 - 阴影 `blur = 8 × 2^(n−1)`，`offset = blur / 4`，墨量是 `inkUnit` 的整数倍；
 - 动效 `duration.n = unit × n`，循环 / 延迟 = `base × ratio^(n−1)`；
 - 颜色面阶与线墨由对比度目标反解，不是手调 alpha；
-- 状态叠墨由 `hover 1.08 / pressed 1.12 / disabled 1.03` 反解，不写死百分比；
+- 状态叠墨用统一 alpha 阶梯（disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%），官方按同侧统一；下游按底选墨用 `deriveState`（底 L* ≥ 50 黑墨，否则白墨）；
 - 实心面前景 `foreground` 由填充反解，默认纯极；`ink` 只用于中性面，彩色实心面不能套 `ink`。
 
 手写名单的问题不是「不好看」，而是**改一个参数时另一份名单不会跟着变**。派生把「同一事实的第二份正文」消灭在源头。

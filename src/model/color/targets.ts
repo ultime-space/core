@@ -1,36 +1,53 @@
 /**
  * 对比目标（单一来源）：derive 用它反解，合同用它核验，两处引用同一份数字。
- * 感知目标 = APCA Lc，门槛 = WCAG 比值，两者一起交求解器（双锁）；
- * 目标是最低值——反解取不小于目标的第一格，实测可以高于目标。
+ * 官方只保留 WCAG 2.x：target 是设计目标，gate 是允许的最低值；
+ * 求解器取「不小于 target 的第一格」，复核面只要求 gate。
  */
 
+/** 一个目标档：官方设计目标 + 最低门槛。缺省 gate = target。 */
+export interface ContrastTarget {
+  target: number
+  gate?: number
+}
+
 /**
- * 中性墨四档：lc / wcag 是最不利面的目标与双锁；floor 是其余声明面复核时的门槛。
+ * 中性墨四档：target / gate 针对最不利面；其余声明面按 gate 复核。
+ * primary 7 / secondary 4.5 / tertiary 3 / disabled 2。
  */
 export const INK_TARGETS = {
-  primary: { lc: 90, wcag: 7, floor: 4.5 },
-  secondary: { lc: 75, wcag: 7, floor: 4.5 },
-  tertiary: { lc: 60, wcag: 3, floor: 3 },
-  disabled: { lc: null, wcag: 2, floor: 2 },
+  primary: { target: 7, gate: 4.5 },
+  secondary: { target: 4.5, gate: 4.5 },
+  tertiary: { target: 3, gate: 3 },
+  disabled: { target: 2, gate: 2 },
 } as const
 
 /** 描边三档：锚定平台面。结构 / 控件线允许在画布作装饰分隔。 */
 export const LINE_TARGETS = {
-  structure: { lc: 15, wcag: 0 },
-  control: { lc: 30, wcag: 0 },
-  strong: { lc: 45, wcag: 3 },
+  structure: { target: 1.16, gate: 1.16 },
+  control: { target: 1.45, gate: 1.45 },
+  strong: { target: 3, gate: 3 },
 } as const
 
 export type LineStep = keyof typeof LINE_TARGETS
 
-/** 族墨三档（soft 底，WCAG 门槛 4.5）。 */
-export const FAMILY_INK_TARGETS = { strong: 90, base: 75, weak: 60 } as const
+/** 族墨三档（soft 底，WCAG 目标与门槛同值）。 */
+export const FAMILY_INK_TARGETS = { strong: 7, base: 4.5, weak: 3 } as const
 
 /** 配对前景门槛（实心面）：品牌 / 中性 4.5、语义 3.0。 */
 export const PAIR_FOREGROUND = { brand: 4.5, semantic: 3.0 } as const
 
-/** 状态叠墨固定梯度：浅黑墨 / 深白墨，不承诺对比度（最坏态只报告）。 */
-export const STATE_OVERLAY = {
-  light: { hover: 0.08, pressed: 0.12, selected: 0.1, disabled: 0.04 },
-  dark: { hover: 0.06, pressed: 0.1, selected: 0.08, disabled: 0.03 },
+/**
+ * 状态叠墨统一 alpha 阶梯（浅深同比例，不承诺对比度）：
+ * disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%，步进 3%。
+ */
+export const STATE_ALPHA = {
+  disabled: 0.035,
+  hover: 0.065,
+  selected: 0.095,
+  pressed: 0.125,
 } as const
+
+export type StateStep = keyof typeof STATE_ALPHA
+
+/** 状态墨材料：按墨自身明暗命名；dark = 黑墨（浅底），light = 白墨（深底）。 */
+export const STATE_INK = { dark: '#000000', light: '#FFFFFF' } as const

@@ -2,11 +2,31 @@
 
 ## 未发布（3.0.0 进行中）
 
-模型级重建第 1–5 步（面阶 · 色轴 · 对比解算 · 色族与状态 · 检查侧）；发版随六步计划收口。
+模型级重建第 1–5 步（面阶 · 色轴 · 对比解算 · 色族与状态 · 检查侧）+ 收口（WCAG-only / 官方无 tint / 状态材料化 / OKLCH 规范值）；发版随六步计划收口。
+
+### Breaking（3.0 收口）
+
+- **对比度收敛为 WCAG-only**：删除 `apca-w3` 依赖与 `apcaLc` 导出；`INK_TARGETS` / `LINE_TARGETS` 改为 `{ target, gate }`（墨 7 / 4.5 / 3 / 2，线 1.16 / 1.45 / 3，族墨 7 / 4.5 / 3），报告行删除 `apca` 字段；`contrastTargetsRule` 增 `profile`（官方破门槛 error、自定义 warn）。
+- **官方中性轴 / 面 / 墨不带 tint**：`DEFAULT_SEED` 删除 `color.neutral`，`deriveFaces()` / `neutralAxisPath()` / `deriveRoleAxes()` 不再接收 tint；保留 `deriveNeutralAxis(tint?)` 作为下游扩展，Studio 删除 tint 字段与预设。旧配置写 `color.neutral` 直接报错。
+- **状态 = 材料 + 统一 alpha**：`state` 拆成 `ink`（黑 / 白墨）、`amount`（disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%）与官方同侧四态（浅色黑墨 / 深色白墨）；新增 `deriveState(base, step)` 按底 L* 选墨并输出 `solid` / `mix`。
+- **`ColorValue` 以 OKLCH 为规范值**：`{ colorSpace: 'oklch', l, c, h, alpha, hex }`；CSS 用 `l/c/h` 输出 `oklch()`（回读超差回退 hex），DTCG 输出 OKLCH 字段，JSON 仍是 hex / rgb 快照。
 
 ### Added（第 5 步 · 检查侧）
 
 - `@ultime/core/checks` 新增三条规则：`contrastTargetsRule`（实测 ≥ 目标，破门槛 error）、`lineRolesRule`（控件不得用结构线承担识别）、`stateOverlayRule`（叠墨后配对前景破门槛出报告，不阻断）。
+
+### Fixed（3.0 正确性收口）
+
+- 语义色相改为单一真源：`deriveRoleAxes` 从 `seed.color.semantics` 取色相，删掉 `SEMANTIC_HUES` 常量；改 seed 语义色相会同时更新色族与色轴。
+- `color.accent.chromaFloor` 不再是死参数：作为品牌与语义族的彩度下限参与派生（默认 seed 下不改变产物）。
+- 角色轴与语义实心面锚点按实际 CIE L* 定位（`toneForLstar`）：轴档与中点 ±7 的实测 CIE L* 误差从最多约 2.5 降到量化误差内。
+- `solveFill` 对锚点做终值复核，锚点不可行时退回可行边界，不输出未复核的值。
+- 清理 2.x 遗留的反解工具（HSL 明度反解 / alpha 反解 / 覆盖度等无引用函数）。
+
+### Changed（3.0 出口与 tint）
+
+- CSS 出口颜色默认 `oklch()`（`treeToCss` / `emitTokens` 的 `colorFormat`，默认 `oklch`）；旧基线用 `'hex'` 编译同一份值，同一份产物只写一种。舍入后回读超 1 个通道的色域边缘色自动回退 hex；JSON 仍为 hex / rgb 快照。
+- 中性 tint 下沉到面：`deriveFaces(seed.neutral)` 先按对比度空间解无彩灰，再在 OKLCH 补 tint，保持相对亮度与级比；带 tint 的面 alpha 载体退化为实色（alpha 1），纸面不参与 tint。
 
 ### Breaking（第 4 步 · 色族、语义色与状态）
 
@@ -20,7 +40,7 @@
 - `apca-w3` 进 dependencies（感知目标官方实现，白名单放行）；新增 `solveInk` / `solveLine` / `neutralAxisPath` / `apcaLc` 导出：感知目标 ceiling 反解（8-bit 取格），双锁内建。
 - `INK_TARGETS` / `LINE_TARGETS` 换形为感知目标（Lc + WCAG 双锁 + 复核门槛）；`SURFACE_TARGETS` 退役；`STATE_TARGETS` 降为叠墨梯度初值参考。
 - `ink.*` / `line.*` 由 alpha 配方改为中性轴上实色；描边档位改名 `line.1/2/3` → `line.structure / control / strong`；语义表 `border.*` 同步。
-- 墨的门槛在实测极值面上复核（浅最暗 = 凹陷 #E1E1E1，按实际面栈取最不利面，§4.3.2）。
+- 墨的复核面取实际面栈的极值面（浅最暗 = 凹陷 #E1E1E1）；正文目标仍钉在画布，凹陷按门槛复核、warn 属预期（§4.3.2）。
 
 ### Breaking（第 2 步 · 色轴）
 

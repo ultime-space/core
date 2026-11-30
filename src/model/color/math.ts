@@ -27,13 +27,6 @@ export const toHex = (rgb: number[]): string =>
     .join('')
     .toUpperCase()
 
-/** 与白色混合：weight = 白色占比（0–1）。 */
-export const mixWhite = (hex: string, weight: number): string =>
-  toHex(parseHex(hex).map((c) => c * (1 - weight) + 255 * weight))
-
-/** 与黑色混合：weight = 黑色占比（0–1）。 */
-export const mixBlack = (hex: string, weight: number): string => toHex(parseHex(hex).map((c) => c * (1 - weight)))
-
 /** 任意两色混合：weight = b 的占比。 */
 export const mix = (a: string, b: string, weight: number): string => {
   const [ar, ag, ab] = parseHex(a)
@@ -46,42 +39,6 @@ export function composite(hex: string, alpha: number, background: string): strin
   const [r, g, b] = parseHex(hex)
   const [br, bg, bb] = parseHex(background)
   return toHex([r * alpha + br * (1 - alpha), g * alpha + bg * (1 - alpha), b * alpha + bb * (1 - alpha)])
-}
-
-/** RGB → HSL（h 0–360，s / l 0–1）。 */
-export function rgbToHsl([r, g, b]: [number, number, number]): [number, number, number] {
-  r /= 255
-  g /= 255
-  b /= 255
-  const max = Math.max(r, g, b)
-  const min = Math.min(r, g, b)
-  const l = (max + min) / 2
-  let h = 0
-  let s = 0
-  const d = max - min
-  if (d !== 0) {
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
-    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60
-    else if (max === g) h = ((b - r) / d + 2) * 60
-    else h = ((r - g) / d + 4) * 60
-  }
-  return [h, s, l]
-}
-
-/** HSL → '#RRGGBB'。 */
-export function hslToRgb(h: number, s: number, l: number): string {
-  h = ((h % 360) + 360) % 360
-  const c = (1 - Math.abs(2 * l - 1)) * s
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1))
-  const m = l - c / 2
-  let rgb: number[]
-  if (h < 60) rgb = [c, x, 0]
-  else if (h < 120) rgb = [x, c, 0]
-  else if (h < 180) rgb = [0, c, x]
-  else if (h < 240) rgb = [0, x, c]
-  else if (h < 300) rgb = [x, 0, c]
-  else rgb = [c, 0, x]
-  return toHex(rgb.map((v) => (v + m) * 255))
 }
 
 /* ==========================================================================
@@ -106,97 +63,15 @@ export const relLum = (hex: string): number => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+const CIE_LSTAR_MIN_Y = 216 / 24389
+
+/** 相对亮度 → CIE L*（0–100）。 */
+export const lstarOf = (y: number): number => (y > CIE_LSTAR_MIN_Y ? 116 * Math.cbrt(y) - 16 : (y * 24389) / 27)
+
+/** 颜色 → CIE L*（0–100）：明度定位的规范尺度。 */
+export const lstar = (hex: string): number => lstarOf(relLum(hex))
+
 export const contrast = (a: string, b: string): number => {
   const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
-}
-
-/* ==========================================================================
-   反解
-   ========================================================================== */
-
-/** 在浅底上求「仍满足 need 的最亮 L」。 */
-export function solveLightnessOnLight({
-  hue,
-  saturation,
-  background,
-  need,
-}: {
-  hue: number
-  saturation: number
-  background: string
-  need: number
-}): string {
-  let lo = 0
-  let hi = 1
-  let best = hslToRgb(hue, saturation, 0)
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    const hex = hslToRgb(hue, saturation, mid)
-    if (contrast(hex, background) >= need) {
-      best = hex
-      lo = mid
-    } else hi = mid
-  }
-  return best
-}
-
-/** 在深底上求「仍满足 need 的最暗 L」。 */
-export function solveLightnessOnDark({
-  hue,
-  saturation,
-  background,
-  need,
-}: {
-  hue: number
-  saturation: number
-  background: string
-  need: number
-}): string {
-  let lo = 0
-  let hi = 1
-  let best = hslToRgb(hue, saturation, 1)
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    const hex = hslToRgb(hue, saturation, mid)
-    if (contrast(hex, background) >= need) {
-      best = hex
-      hi = mid
-    } else lo = mid
-  }
-  return best
-}
-
-/** 在任意底上把基色压到刚好达到目标（方向由底色深浅决定）。 */
-export function solveToneAgainst(base: string, background: string, need: number): string {
-  if (contrast(base, background) >= need) return base
-  const [h, s] = rgbToHsl(parseHex(base))
-  return relLum(background) > 0.5
-    ? solveLightnessOnLight({ hue: h, saturation: s, background, need })
-    : solveLightnessOnDark({ hue: h, saturation: s, background, need })
-}
-
-/**
- * 反解 alpha：基色叠在背景上，合成后达到目标对比度。
- * 0.03 余量吸收 hex 取整；向上取到 2 位小数。
- */
-export function solveAlpha(baseHex: string, background: string, target: number): number {
-  const [r, g, b] = parseHex(baseHex)
-  const [br, bg, bb] = parseHex(background)
-  for (let a = 0; a <= 1.0001; a += 0.005) {
-    const hex = toHex([r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)])
-    if (contrast(hex, background) >= target + 0.03) return Math.min(1, Math.ceil(a * 100) / 100)
-  }
-  return 1
-}
-
-/** 反解覆盖度：达到目标所需的最小 alpha（面层级用，不加余量）。 */
-export function solveCoverage(baseHex: string, background: string, target: number): number {
-  const [r, g, b] = parseHex(baseHex)
-  const [br, bg, bb] = parseHex(background)
-  for (let a = 0; a <= 1.0001; a += 0.002) {
-    const hex = toHex([r * a + br * (1 - a), g * a + bg * (1 - a), b * a + bb * (1 - a)])
-    if (contrast(hex, background) >= target) return Math.min(1, Math.ceil(a * 500) / 500)
-  }
-  return 1
 }

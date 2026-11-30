@@ -8,6 +8,34 @@
 
 > 3.0.0 按六步计划逐步落地（面阶 → 色轴 → 解算 → 色族与状态 → 检查 → 发版）；本节随导出面变动同步更新，发版前收口。
 
+### 已落（WCAG-only / 官方无 tint / 状态材料化）
+
+**机制变化**
+
+- 对比度只保留 WCAG 2.x：`apca-w3` 与 `apcaLc` 删除；`INK_TARGETS` / `LINE_TARGETS` 改为 `{ target, gate }`，报告行不再有 `apca`。官方低于 target 记 warn、低于 gate 记 deviation；业务自定义产物低于 gate 只记 warn（`contrastTargetsRule` 的 `profile: 'custom'`）。
+- 官方中性轴 / 面 / 墨不带 tint：`color.neutral` 退役，`deriveFaces()` / `neutralAxisPath()` / `deriveRoleAxes()` 不接受 tint。需要偏色轴时在下游调用 `deriveNeutralAxis({ tintHue, tintChroma })`（≤0.02），或在产物里用 `color-mix`。
+- 状态拆成材料 + 统一 alpha：`state.ink.dark`（黑墨）/ `state.ink.light`（白墨）/ `state.amount.*`（disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%）+ 官方同侧四态；`deriveState(base, step)` 按底 L* 选墨并返回 `solid` / `mix`。
+- `ColorValue` 以 OKLCH 为规范值（`colorSpace: 'oklch'` + `l/c/h/alpha/hex`）；DTCG 颜色输出 OKLCH 字段，CSS 默认 `oklch()`。
+
+**操作清单（3.0 收口）**
+
+1. 删除项目 seed 的 `color.neutral`；旧键会直接报错。偏色需求改到业务侧派生函数或 CSS `color-mix`。
+2. 状态消费读取 `state.*` 四态，或改用 `deriveState(base, step)` 处理深浅混合底；不要再假设浅色模式全用黑墨、深色模式全用白墨在任意底上都成立。
+3. 消费 DTCG 的代码按 `colorSpace: 'oklch'` 与 `l/c/h` 读取；需要 sRGB 时用 `hex` 字段或自行转换。
+4. checks 的 `contrast-targets` 对业务自定义产物传 `profile: 'custom'`，避免破门槛阻断。
+
+### 已落（出口与 tint）
+
+**机制变化**
+
+- CSS 颜色默认 `oklch()`；`hex` 作为旧基线编译目标（`treeToCss` / `emitTokens` 的 `colorFormat`）。同一份产物只写一种；舍入回读超差的色域边缘色自动回退 hex。`tokens.json` 仍是 hex / rgb 快照，DTCG 仍是 sRGB。
+- 中性 tint 下沉到面：画布 / 平台面 / 浮层 / 凹陷随 `neutral.tintHue / tintChroma` 偏色，相对亮度与级比保持不变；带 tint 的面 alpha 载体退化为实色（alpha 1），纸面不参与 tint。
+
+**操作清单（追加）**
+
+1. 解析 `tokens.css` 颜色字面量的消费方（正则 / 颜色库）按 `oklch()` 适配；需要旧写法时传 `colorFormat: 'hex'` 重新导出。
+2. tint 项目检查 `surface.*.alpha`：带 tint 时它是实色（alpha 1）；需要半透明面时把 tint 关掉或由项目自行合成。
+
 ### 已落（第 5 步 · 检查侧）
 
 - `@ultime/core/checks` 新增三条规则（运行器为 @ultime/checks 0.5.0+；正例 / 反例夹具见 `tests/checks-3.0.test.ts`）：

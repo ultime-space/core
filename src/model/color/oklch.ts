@@ -2,7 +2,7 @@
  * oklch.ts — 感知明度刻度（OKLCH）
  * ---------------------------------------------------------------------------
  * sRGB ↔ OKLab / OKLCH、色域收敛、tone / chroma 工具。
- * 计算在 OKLCH，交付在 sRGB；产物里不出现 `oklch()` 字面量。
+ * 计算在 OKLCH；默认交付 `oklch()`，旧基线由同一份值编译成 sRGB hex。
  */
 
 import { clamp, parseHex, toHex } from './math'
@@ -85,10 +85,24 @@ export function chromaMax(tone: number, hue: number): number {
   return lo
 }
 
-export function fromOklch(tone: number, chroma: number, hue: number): string {
+/**
+ * 已知 chroma 在色域内时的转换：不重复求色域上限。
+ * 调用方负责保证 `chroma <= chromaMax(tone, hue)`；超界会被逐通道裁回，色相会漂。
+ */
+export function oklchToHex(tone: number, chroma: number, hue: number): string {
   const l = clamp(tone / 100, 0, 1)
-  const c = clamp(Math.min(chroma, chromaMax(tone, hue)), 0, 0.4)
   const hr = (hue * Math.PI) / 180
-  const [r, g, b] = oklabToSrgb01({ L: l, a: c * Math.cos(hr), b: c * Math.sin(hr) })
+  const [r, g, b] = oklabToSrgb01({ L: l, a: chroma * Math.cos(hr), b: chroma * Math.sin(hr) })
   return toHex([r, g, b].map((v) => clamp(v, 0, 1) * 255))
+}
+
+export function fromOklch(tone: number, chroma: number, hue: number): string {
+  return oklchToHex(tone, clamp(Math.min(chroma, chromaMax(tone, hue)), 0, 0.4), hue)
+}
+
+/** 彩度包络：中段到顶、深端只收到 0.75，避免深档发黑；轴与 tint 面共用。 */
+export function chromaEnvelope(t: number): number {
+  const rise = Math.min(1, t / 0.5)
+  const tail = 1 - 0.25 * Math.max(0, (t - 0.8) / 0.2)
+  return 0.45 + 0.5 * rise * tail
 }

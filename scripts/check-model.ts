@@ -2,7 +2,7 @@
  * check-model.ts — 内核机械守卫
  * ---------------------------------------------------------------------------
  * 三条约定从「口头」变成机械检查：
- *   core-dependency        零第三方依赖；studio / cli 基础设施与 apca-w3（model/color/solve.ts）白名单例外
+ *   core-dependency        零第三方依赖；studio / cli 基础设施为白名单例外
  *   model-direction        model 不得反向 import build / exporters / tools / studio
  *   category-isolation     color / light / motion / skeleton 四类互不 import
  *   model-forbidden-token  模型产物里禁止出现 var( / color-mix / -- 变量语法
@@ -31,7 +31,7 @@ const IMPORT = /(?:\sfrom\s+|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g
 const stripComments = (code: string): string => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '')
 
 /** 允许的第三方运行时依赖（白名单，精确到「文件前缀 × 包名」）。 */
-const ALLOWED_EXTERNAL: Array<{ file: string; spec: string }> = [{ file: 'model/color/solve.ts', spec: 'apca-w3' }]
+const ALLOWED_EXTERNAL: Array<{ file: string; spec: string }> = []
 
 const categoryOf = (rel: string): string | null => {
   const match = /^model\/([^/]+)\//.exec(rel)

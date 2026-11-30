@@ -8,7 +8,7 @@
 import type { FieldSpec, GroupSpec } from '@ultime/studio'
 
 export const THEME_GROUPS: GroupSpec[] = [
-  { key: 'color', label: '颜色 · seed', description: '主题锚点 / 中性 tint 偏色', order: 10 },
+  { key: 'color', label: '颜色 · seed', description: '主题锚点 / 前景方向', order: 10 },
   { key: 'skeleton', label: '骨架 · 参数', description: '圆角基座、档数与字号基准', order: 20 },
   { key: 'light', label: '光影 · 角度与光色', description: '全局光源角度与光色', order: 30 },
   { key: 'motion', label: '动效 · 步长', description: '时长 / 循环 / 延迟 / 曲线参数', order: 40 },
@@ -21,8 +21,6 @@ const seedPaths = {
   chromaRatio: '/tokens/seed/color/chromaRatio',
   onSideLight: '/tokens/seed/color/onSide/light',
   onSideDark: '/tokens/seed/color/onSide/dark',
-  neutralTintHue: '/tokens/seed/color/neutral/tintHue',
-  neutralTintChroma: '/tokens/seed/color/neutral/tintChroma',
   radiusBase: '/tokens/seed/skeleton/radius/base',
   radiusLevels: '/tokens/seed/skeleton/radius/levels',
   fontSizeBase: '/tokens/seed/skeleton/fontSize/base',
@@ -74,24 +72,6 @@ const seedFields: FieldSpec[] = [
       { value: 'dark', label: '深色' },
     ],
     hint: '单侧项目只审启用侧',
-  },
-  {
-    path: seedPaths.neutralTintHue,
-    label: '中性 tint 色相',
-    type: 'hue',
-    group: 'color',
-    optional: true,
-    hint: '两侧同 hue；留空 = 真中性',
-  },
-  {
-    path: seedPaths.neutralTintChroma,
-    label: '中性 tint 彩度',
-    type: 'slider',
-    group: 'color',
-    min: 0,
-    max: 0.02,
-    step: 0.001,
-    hint: '彩度上限 0.02，沿明度包络、极点自动收',
   },
   {
     path: seedPaths.radiusBase,

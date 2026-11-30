@@ -15,7 +15,7 @@
     "contrastAllow": [],
 
     "accent": {
-      // 语义色最低感知彩度
+      // 品牌 / 语义族彩度下限（chromaRatio 的下限，0–1）
       "chromaFloor": 0.05,
       // 主色与语义色最小色相距离；只报告，不旋转
       "hueSeparation": 25
@@ -25,16 +25,12 @@
     // 色族开放扩展，需要额外语义族的项目自行声明（只给色相时中点缺省 60）
     "semantics": {
       "danger": { "hue": 29, "mid": 52 },
-      "warning": { "hue": 74, "mid": 64 },
+      "warning": { "hue": 74, "mid": 64, "chromaFactor": 0.95 },
       "success": { "hue": 142, "mid": 62 }
     },
 
-    // 中性轴 tint 偏色：两侧同 hue、彩度上限 0.02；null = 真中性
-    // （Element 式偏蓝中性即 { "tintHue": 250, "tintChroma": 0.02 }）
-    "neutral": {
-      "tintHue": null,
-      "tintChroma": 0
-    },
+    // 中性轴 tint 偏色：官方产物不带偏色；需要时由下游调用 deriveNeutralAxis(tint)
+    // 或在产物里用 color-mix 派生（chroma ≤ 0.02）。
 
     // 面阶由极点阶梯派生（画布 / 平台面两级，级比 1.125），不进 seed；
     // seed 只保留墨块三档 alpha 与遮罩

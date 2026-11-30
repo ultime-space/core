@@ -88,6 +88,21 @@ function surfaceNodes(surface: ColorResult['tree']['surface']): Node {
   )
 }
 
+/** 状态段：材料（墨 / alpha）+ 官方同侧载体四态。 */
+function stateNodes(state: ColorResult['tree']['state']): Node {
+  return {
+    ink: {
+      dark: token('color', state.ink.dark),
+      light: token('color', state.ink.light),
+    },
+    amount: Object.fromEntries(Object.entries(state.amount).map(([key, value]) => [key, token('number', value)])),
+    hover: token('color', state.hover),
+    selected: token('color', state.selected),
+    pressed: token('color', state.pressed),
+    disabled: token('color', state.disabled),
+  }
+}
+
 /** 光影求解所需的上下文：颜色只提供一枚阴影墨，光色在装配点解析。 */
 function prepareLight(seed: CoreSeed): { color: ColorResult; light: LightResult } {
   const color = deriveColor(seed.color, seed.light.ambientColor)
@@ -124,7 +139,7 @@ export function buildCore(input: SeedInput = {}): CoreResult {
       ink: colorNodes(color.tree.ink),
       line: colorNodes(color.tree.line),
       tone: colorNodes(color.tree.tone),
-      state: colorNodes(color.tree.state),
+      state: stateNodes(color.tree.state),
       scrim: token('color', color.tree.scrim, '遮罩：半透明背景色，单值、不随模式'),
     },
     shadow: light.tree.shadow,

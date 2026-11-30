@@ -48,3 +48,5 @@ export {
   type SemanticsValue,
 } from './semantics'
 export type { OutputFile } from './types'
+export { deriveState, type StateOverlay } from '../model/color/state'
+export { STATE_ALPHA, STATE_INK, type StateStep } from '../model/color/targets'

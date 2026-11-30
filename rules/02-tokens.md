@@ -15,10 +15,10 @@ seed（唯一可编辑输入）
   → CSS / JSON / DTCG / kernel.json
 ```
 
-- **seed 是唯一输入**：色相、彩度、中性配方、画布对称、面目标、前景端点、模式、圆角基座、字号基准、字体栈、光源方向 / 光色、动效步长。
+- **seed 是唯一输入**：色相、彩度、语义三色、前景端点、模式、圆角基座、字号基准、字体栈、光源方向 / 光色、动效步长、墨块三档 alpha。
 - **树只有两种节点**：`token`（`$type` / `$value`）与 `group`；组只做分隔。
 - **类别不是包**：`skeleton` / `color` / `light` / `motion` 可按类别整块裁剪；选择 / 裁剪在 `src/studio/**`，`buildCore` 仍产完整树。
-- **模式是作用域**：颜色与 `highlight.key` / `shade.key` 的值是 `{ light, dark }`；CSS 出口是 `light-dark(浅, 深)` 一条，开关只有 `color-scheme`。
+- **模式是作用域**：颜色与 `highlight.key` / `shade.key` 的值是 `{ light, dark }`；CSS 出口是 `light-dark(浅, 深)` 一条，开关只有 `color-scheme`。颜色默认 `oklch()`，旧基线用 `colorFormat: 'hex'` 编译。
 
 ## 生成物
 
