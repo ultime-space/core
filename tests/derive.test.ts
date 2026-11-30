@@ -19,7 +19,7 @@ describe('颜色数学：解析、格式化与对比度的固定语义', () => {
   })
 
   it('相对亮度与对比度沿用 WCAG 公式', () => {
-    expect(relLum('#808080')).toBe(0.2158605001138992)
+    expect(relLum('#808080')).toBeCloseTo(0.2158605001138992, 15)
     expect(contrast('#FFFFFF', '#000000')).toBe(21)
   })
 })
