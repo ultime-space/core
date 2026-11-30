@@ -137,12 +137,12 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 
 | 入口 | 提供 |
 |---|---|
-| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `deriveState` / 树工具 / 合同 / 版本 |
+| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK` / 树工具 / 合同 / 版本 |
 | `@ultime/core/exporters` | `treeToCss` / `treeToJson` / `treeToDtcg`；只读树 |
 | `@ultime/core/tools` | 统一管线 `resolveThemeConfig` / `exportTheme` / `exportThemeArtifacts`；构建计划 `planProject`；产物出口 `exportTokens` / `emitTokens`；选择 / 派生 `selectBuild` / `selectTree` / `deriveTree`；默认值；配置校验；语义表模板 / `exportSemantics` / `semanticsToCss` |
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验映射 / 预览 / 导出；选择 / 派生 API 由 tools 提供并 re-export；渐变判断：`planGradient` |
 | `@ultime/core/seed` | seed 类型 / 默认值 / 深合并 / JSONC / 指纹 |
-| `@ultime/core/checks` | `tokensRule`（规则 ID `core/tokens`）：按 `kernel.json.tiers` 校验字号 / 表面 / 阴影消费；交给 `@ultime/checks` 运行 |
+| `@ultime/core/checks` | `tokensRule`（字号 / 表面 / 阴影消费档位）、`contrastTargetsRule`（目标与门槛）、`lineRolesRule`（结构线不承担控件识别）、`stateOverlayRule`（叠墨边界报告）；交给独立运行器执行 |
 | `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString`；纯函数，不进内核树 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius`；零 DOM / IO / Node |
 
@@ -154,7 +154,7 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 > const d = squirclePath({ width: 375, height: 812, radius: 52, smoothing: 0.6 })
 > ```
 
-`planGradient(from, to, { length, bitDepth })` 只做判断：建议插值空间、是否需要中间色标、阶梯纹风险、对比度采样点；经验阈值集中在 `GRADIENT_RULES`，可整体覆盖。它不产 token、不拼 CSS。
+`planGradient({ from, to, length?, bitDepth?, rules? })` 只做判断：建议插值空间、是否需要中间色标、阶梯纹风险、对比度采样点；经验阈值集中在 `GRADIENT_RULES`，可整体覆盖。它不产 token、不拼 CSS。
 
 产物编排（选出口、定目录、排序）走工具层，不写盘：
 
@@ -208,7 +208,7 @@ CLI、库 API 与 `core/studio` 都走 `tools/pipeline`：默认配置与自定�
 | `tokens.css` | 生成物 | 全量原料：几何 / 排版 / 颜色 / 光影 / 动效；含 reduce 覆盖 |
 | `tokens.json` | 生成物 | 树形快照，值与 CSS 同源；模式值输出 `{ light, dark }` |
 | `tokens.dtcg.json` | 生成物 | DTCG 2025.10 交换格式；真正嵌套 group，模式值是 `light` / `dark` 两个 token |
-| `kernel.json` | 生成物 | manifest：schema / engine 版本、seed 与指纹、计数、允许档位 `tiers`、合同摘要、颜色报告 |
+| `kernel.json` | 生成物 | manifest：契约版本、seed 与指纹、计数、允许档位 `tiers`、合同摘要、颜色报告 |
 | `dist/*.js` | 构建物 | 库出口：`.` / `./exporters` / `./tools` / `./studio` / `./seed` / `./checks` / `./utils` |
 
 > 产物随仓库入库，用于 diff 与离线消费；**禁止手改**，改 seed 后重跑构建。

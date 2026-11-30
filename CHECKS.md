@@ -1,8 +1,8 @@
 # core/tokens · 机检规则
 
-> 定位：`@ultime/core/checks` 导出的规则——`tokensRule`（按 `kernel.json.tiers` 校验字号、表面与阴影消费）与 3.0 感知三规则（`contrastTargetsRule` / `lineRolesRule` / `stateOverlayRule`）；规则归 core，运行器是 `@ultime/checks`。
-> 状态：现行（2026-11-19，core 1.0）。
-> 关系：产物与出口见 [README](./README.md)；迁移见 [MIGRATION](./MIGRATION.md)；运行器用法见 [`@ultime/checks`](https://www.npmjs.com/package/@ultime/checks)。
+> 定位：`@ultime/core/checks` 导出的规则——`tokensRule`（按 `kernel.json.tiers` 校验字号、表面与阴影消费）与三条对比规则（`contrastTargetsRule` / `lineRolesRule` / `stateOverlayRule`）；规则归 core，运行器为独立检查器。
+> 状态：现行（2026-11-30，@ultime/core 3.0.0）。
+> 关系：产物与出口见 [README](./README.md)；迁移见 [MIGRATION](./MIGRATION.md)。
 
 ## 一、用法
 
@@ -24,7 +24,7 @@ export default {
 ```
 
 - 规则对象自带 `id: 'core/tokens'`；`use` 直接放对象，不需要注册字符串。
-- 运行器要求 `@ultime/checks` 0.5.0+（支持 `use: Rule`）。
+- 运行器要求支持直接传入规则对象（0.5.0+）。
 - `errors.code === 'CONFIG'` 的配置错误由运行器映射为 `CONFIG_OPTION`，退出码 `2`。
 
 ## 二、选项
@@ -60,7 +60,7 @@ export default {
 | `lineRolesRule`（`core/line-roles`） | 「结构线不得承担控件识别」：控件选择器（input / button / select / textarea / option / checkbox / radio / switch 与 `role=...`）把 `--color-line-structure` 用在 border / outline 上 | error |
 | `stateOverlayRule`（`core/state-overlay`） | 「状态叠墨后最坏态配对前景不得破门槛」：配对门槛按角色（品牌 / 中性 4.5、语义 3.0） | warn（报告级，不阻断） |
 
-正例 / 反例夹具见 `tests/checks-3.0.test.ts`；亮品牌 / 太亮填充叠白墨的边界由 `state-overlay` 的 warn 浮出，指南给约束。
+包内回归覆盖正例与反例；亮品牌 / 太亮填充叠白墨的边界由 `state-overlay` 的 warn 浮出，约束见迁移指南。
 
 ## 四、manifest 读取
 
@@ -71,7 +71,7 @@ export default {
 
 ## 五、边界
 
-- 规则内容归 core；`@ultime/checks` 只负责运行、报告、基线、抑制与退出码。
+- 规则内容归 core；运行器只负责运行、报告、基线、抑制与退出码。
 - 不检查 `font` 简写、行内 `style="..."`、JS / TS 样式对象、`.vue` / `.html` 内的 `<style>` 块。
 - SCSS / LESS 变量（`$fs-4` / `@fs-4`）不视为 token 引用；样式包应消费 CSS 变量。
 - CSS 具名颜色（`white` / `black` 等）与渐变内部的颜色不在识别范围；只识别 hex 与 `rgb()` / `hsl()` 等颜色函数。

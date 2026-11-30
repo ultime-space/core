@@ -1,64 +1,28 @@
 # Changelog
 
-## 未发布（3.0.0 进行中）
+## 3.0.0 - 2026-11-30
 
-模型级重建第 1–5 步（面阶 · 色轴 · 对比解算 · 色族与状态 · 检查侧）+ 收口（WCAG-only / 官方无 tint / 状态材料化 / OKLCH 规范值）；发版随六步计划收口。
+颜色模型级重建：seed、token 树与产物写法均有破坏性变化；从 2.0.x 升级需按[迁移指南](./MIGRATION.md)操作。
 
-### Breaking（3.0 收口）
+### Breaking
 
-- **对比度收敛为 WCAG-only**：删除 `apca-w3` 依赖与 `apcaLc` 导出；`INK_TARGETS` / `LINE_TARGETS` 改为 `{ target, gate }`（墨 7 / 4.5 / 3 / 2，线 1.16 / 1.45 / 3，族墨 7 / 4.5 / 3），报告行删除 `apca` 字段；`contrastTargetsRule` 增 `profile`（官方破门槛 error、自定义 warn）。
-- **官方中性轴 / 面 / 墨不带 tint**：`DEFAULT_SEED` 删除 `color.neutral`，`deriveFaces()` / `neutralAxisPath()` / `deriveRoleAxes()` 不再接收 tint；保留 `deriveNeutralAxis(tint?)` 作为下游扩展，Studio 删除 tint 字段与预设。旧配置写 `color.neutral` 直接报错。
-- **状态 = 材料 + 统一 alpha**：`state` 拆成 `ink`（黑 / 白墨）、`amount`（disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%）与官方同侧四态（浅色黑墨 / 深色白墨）；新增 `deriveState(base, step)` 按底 L* 选墨并输出 `solid` / `mix`。
-- **`ColorValue` 以 OKLCH 为规范值**：`{ colorSpace: 'oklch', l, c, h, alpha, hex }`；CSS 用 `l/c/h` 输出 `oklch()`（回读超差回退 hex），DTCG 输出 OKLCH 字段，JSON 仍是 hex / rgb 快照。
-
-### Added（第 5 步 · 检查侧）
-
-- `@ultime/core/checks` 新增三条规则：`contrastTargetsRule`（实测 ≥ 目标，破门槛 error）、`lineRolesRule`（控件不得用结构线承担识别）、`stateOverlayRule`（叠墨后配对前景破门槛出报告，不阻断）。
-
-### Fixed（3.0 正确性收口）
-
-- 语义色相改为单一真源：`deriveRoleAxes` 从 `seed.color.semantics` 取色相，删掉 `SEMANTIC_HUES` 常量；改 seed 语义色相会同时更新色族与色轴。
-- `color.accent.chromaFloor` 不再是死参数：作为品牌与语义族的彩度下限参与派生（默认 seed 下不改变产物）。
-- 角色轴与语义实心面锚点按实际 CIE L* 定位（`toneForLstar`）：轴档与中点 ±7 的实测 CIE L* 误差从最多约 2.5 降到量化误差内。
-- `solveFill` 对锚点做终值复核，锚点不可行时退回可行边界，不输出未复核的值。
-- 清理 2.x 遗留的反解工具（HSL 明度反解 / alpha 反解 / 覆盖度等无引用函数）。
-
-### Changed（3.0 出口与 tint）
-
-- CSS 出口颜色默认 `oklch()`（`treeToCss` / `emitTokens` 的 `colorFormat`，默认 `oklch`）；旧基线用 `'hex'` 编译同一份值，同一份产物只写一种。舍入后回读超 1 个通道的色域边缘色自动回退 hex；JSON 仍为 hex / rgb 快照。
-- 中性 tint 下沉到面：`deriveFaces(seed.neutral)` 先按对比度空间解无彩灰，再在 OKLCH 补 tint，保持相对亮度与级比；带 tint 的面 alpha 载体退化为实色（alpha 1），纸面不参与 tint。
-
-### Breaking（第 4 步 · 色族、语义色与状态）
-
-- 色族矩阵重造：`tone.<族>` = `solid { fill, foreground }` / `soft { fill, ink }` / `bare { ink, line }`；状态单元移出族矩阵，统一走 `state.*` 叠墨覆盖层。
-- 实心填充按配对前景目标反解（品牌 / 中性 4.5、语义 3.0，方向随模式）；语义锚点 = 浅深切换中点 ±7 L*；seed `solidTarget`、`accent.pull / identityBudget / stateSteps` 退役。
-- 语义 seed 改 `{ hue, mid, chromaFactor? }`；柔和底 = 主色 15% 叠平台面、柔和前景 ≥75 Lc；hover 90/10 规则退役。
-- 状态 = 固定 alpha 梯度（浅 8/12/10/4%、深 6/10/8/3%），不承诺对比度；`state-target` 合同移除，报告新增 `state-overlay` 行；focus 跟 web 原生。
-
-### Breaking（第 3 步 · 对比目标与解算）
-
-- `apca-w3` 进 dependencies（感知目标官方实现，白名单放行）；新增 `solveInk` / `solveLine` / `neutralAxisPath` / `apcaLc` 导出：感知目标 ceiling 反解（8-bit 取格），双锁内建。
-- `INK_TARGETS` / `LINE_TARGETS` 换形为感知目标（Lc + WCAG 双锁 + 复核门槛）；`SURFACE_TARGETS` 退役；`STATE_TARGETS` 降为叠墨梯度初值参考。
-- `ink.*` / `line.*` 由 alpha 配方改为中性轴上实色；描边档位改名 `line.1/2/3` → `line.structure / control / strong`；语义表 `border.*` 同步。
-- 墨的复核面取实际面栈的极值面（浅最暗 = 凹陷 #E1E1E1）；正文目标仍钉在画布，凹陷按门槛复核、warn 属预期（§4.3.2）。
-
-### Breaking（第 2 步 · 色轴）
-
-- 新增色轴模型：原色值 + 10 档派生函数（角色轴 CIE L\* 曲线、中性轴极点之间等 L\*、彩度 = 色域上限 × 系数 × 包络）；官方产物五轴全量预生成进 `color.axis` 档位段（`accent` / `default` / `success` / `warning` / `danger` × 1–10）。
-- seed 色相口径改为 OKLCH hue；语义三色定案为 29 / 74 / 142（警告从纯橙改琥珀），品牌默认 265。
-- 中性偏色改 tint 参数（`tintHue` + `tintChroma`，上限 0.02、两侧同 hue、极点自动收）；旧中性配方 / 温度 / 档差模型（`STEP_RATIOS`、`ladderCurve`、`canvasSymmetry`、12 档 tone 曲线）整体退役，墨族与阴影墨改由中性轴供值。
-- seed 面层字段退役：`canvasLight` / `canvasDark` / `canvasSymmetry` / `faceContrast` / `tint*` / `themeMix` / `alpha.*.card|float|sunken`；退役键构建期报错。
-
-### Breaking（第 1 步 · 面阶）
-
-- 面阶解算改为极点阶梯：画布 / 平台面两级、级比 1.125、极点余量取可用带一半（白 `#FBFBFB` / 黑 `#0B0B0B`）；浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）；纸面独立（浅 `#FFF` / 深 `#303030`）。`faceContrast` / `SURFACE_TARGETS` 不再参与面阶解算（导出随第 3 步目标体系退役）。
-- `color.surface.raised` / `float` / `inset` 从单 color token 变为 `alpha`（默认载体）+ `solid`（实色读数）+ `base`（声明底引用）三件；面 = 合成读数（规范值）+ 双载体，实色是同一解算的实色形态，不是第二套值。
-- 新增 `color.surface.paper`（浅 `#FFF` / 深 `#303030`）；语义表 `surface.card` / `surface.overlay` 默认绑定 `.alpha`，新增 `surface.paper`。
-- seed 的 `canvasLight` / `canvasDark` / `canvasSymmetry` / `tint*` / `themeMix` 与 `alpha.*` 的面层档不再参与解算（画布改由极点产出）；字段暂仍接受，退役批次随第 3 步确定。
+- `schemaVersion` 从 `7.0.0` 升到 `8.0.0`：树与合同字段的兼容面随之改变，下游按新结构读取。
+- seed 退役 `color.neutral`、`color.solidTarget`、`color.accent.pull / identityBudget / stateSteps`，以及面层 `canvasLight` / `canvasDark` / `canvasSymmetry` / `faceContrast` / `tintLight` / `tintDark` / `themeMix` 与 `alpha.*.card / float / sunken`；写入旧键直接报错。
+- `color.surface.raised / float / inset` 从单色值改为 `alpha`（默认载体）/ `solid`（合成读数）/ `base`（声明底引用）三件；新增 `color.surface.paper`；语义表 `surface.card / overlay` 改绑 `.alpha`，新增 `surface.paper`。
+- `color.line.1 / 2 / 3` 改名为 `color.line.structure / control / strong`；`ink.*` / `line.*` 由 alpha 配方改为中性轴上不透明实色。
+- `tone.<族>` 改为 `solid { fill, foreground }` / `soft { fill, ink }` / `bare { ink, line }`；状态子档移出色族，统一走 `state.*` 叠墨；实心填充按配对前景目标反解（品牌 / 中性 4.5、语义 3.0）。
+- 新增 `color.axis` 五角色各 10 档预生成轴值；seed 色相口径改为 OKLCH hue，默认品牌色相为 265，语义三色默认为 29 / 74 / 142，语义项改为 `{ hue, mid?, chromaFactor? }`。
+- 状态拆为材料与统一 alpha：新增 `state.ink`（黑 / 白墨）/ `state.amount` 与四态叠墨，alpha 统一为 disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%；`state-target` 合同移除，报告新增 `state-overlay` 行。
+- `ColorValue` 从 sRGB 分量改为 OKLCH 规范值 `{ colorSpace: 'oklch', l, c, h, alpha, hex }`；CSS 颜色默认 `oklch()`，DTCG 输出 OKLCH 字段；`colorFormat: 'hex'` 可编译旧基线，JSON 快照仍为 hex / rgb。
+- `INK_TARGETS` / `LINE_TARGETS` 从数值改为 `{ target, gate }`（设计目标与最低门槛分列）；颜色报告移除 `apca` 字段；`SURFACE_TARGETS` / `TONE_TARGETS` / `FOREGROUND_TARGET` / `STATE_TARGETS` 退役。
+- 新增导出 `solveInk` / `solveLine` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK`；`@ultime/core/checks` 新增 `contrastTargetsRule` / `lineRolesRule` / `stateOverlayRule`，前者以 `profile` 区分官方产物与业务自定义产物的破门槛级别。
 
 ### Changed
 
-- 墨 / 线 / 状态的声明底换成新面读数，反解 alpha 与 tone 控件面读数随之更新（求解机制未动，随第 3 / 4 步重构）。
+- 面阶由极点阶梯派生：画布 / 平台面两级，级比 1.125，浅端 `#FBFBFB`、深端 `#0B0B0B`，纸面独立；面不再由 seed 的面目标反解。
+- `accent.chromaFloor` 作为品牌与语义族彩度下限参与派生；同 seed 现在同时更新色族与色轴，不再保留独立语义色相名单。
+- 颜色报告按 `target`（目标）与 `floor`（门槛）分列；`state-overlay` 只报告叠墨后配对前景读数，不阻断构建。
+- 默认产物规模随模型重建变化：token 239 → 210 条、对比度合同 121 → 155 条。
 
 ## 2.0.0 - 2026-11-28
 
@@ -114,7 +78,7 @@
 - 语义表默认同时产出 `semantics.css` 与 `semantics.json`；新增 `semanticsToCss`，CSS 只引用原料变量。
 - `kernel.json` 新增 `tiers`：按类别列出允许的原子档位路径，不导出语义角色或组合白名单。
 - `schemaVersion` 升到 7.0.0；移除 `engineVersion`，派生实现由 core 包版本表达。
-- `@ultime/core/checks` 子路径导出 `tokensRule`（规则 ID `core/tokens`），交给 `@ultime/checks` 0.5.0+ 运行；core 不内置运行器。
+- 颜色检查规则以子路径导出（规则 ID `core/tokens`），交给独立检查器 0.5.0+ 运行；本包不内置运行器。
 - `@ultime/core/utils` 子路径：连续曲率、几何与采样纯函数（`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString`）；零 IO / DOM / Node。
 - 单角度光影测试：角度差异、确定性、0 / 360 归一、旧双角度拒绝。
 
@@ -122,9 +86,9 @@
 
 ### Changed
 
-- `build` / `inspect` 共用 `src/cli/load.ts` 的配置加载：配置缺失、seed 非法与解析诊断以同一组消息返回 1，不再各自处理。
-- `@ultime/core/tools` 的 `emitTokens` 补进 README / SKILLS：接收已构建的 `CoreResult`，用于高级 / 增量出口。
-- 依赖基线更新到已发布的 `@ultime/cli` 0.4.0。
+- `build` / `inspect` 共用同一套配置加载：配置缺失、seed 非法与解析诊断以同一组消息返回 1，不再各自处理。
+- 工具出口的 `emitTokens` 补进入口与能力索引：接收已构建的 `CoreResult`，用于高级 / 增量出口。
+- 命令行依赖基线更新到已发布版本 0.4.0。
 
 ## 0.11.1 - 2026-11-15
 
@@ -141,7 +105,7 @@
 
 ### Changed
 
-- 升级 `@ultime/cli` 到 `^0.3.0`；`ultime-core` 入口改为 `await runCli(...)`，命令面拆到 `src/cli/spec.ts`。
+- 命令行依赖基线升到 `^0.3.0`；`ultime-core` 入口改为 `await runCli(...)`，命令面按命令拆分。
 - CLI 声明命令级 flag：`--check` / `--force` 不再吞后面的 positional；未知参数、布尔参数带值与带值参数缺值报用法错误，退出码 2。
 - 库 API、token 树、合同与产物不变。
 
@@ -173,7 +137,7 @@
 ## 0.8.1 - 2026-11-11
 
 - 构建改用 `vp pack`，为全部公开出口生成 `dist/*.d.ts`。
-- `exports.types` 指向 `dist/*.d.ts`，包体不再包含 `src/`；安装后类型解析不依赖源码。
+- 类型入口指向编译声明文件，包体不再包含源码；安装后类型解析不依赖源码。
 - 配置器 `preview()` 生成失败时返回 `core/preview` 诊断，不再静默返回空 CSS。
 - DTCG 快照的 `$description` 加「生成物 · 勿手改」标记。
 
@@ -184,7 +148,7 @@
 - 配置器字段区分**合法域**与**建议区间**：`min` / `max` 越界给 `error` 并阻断导出（API 侧防乱传），新增 `suggested` 越界只给 `warn`；core 字段按安全边界重新分配（alpha 0–1、档数 ≥ 1 等为合法域，常用取值落在建议区间）。
 - 合同补齐结构非空校验：`radius` / `duration` / `loop` / `delay` 档数为 0 时判失败并阻断导出。
 - 合同诊断不再整体截断：`error` 永不截断，非 error 合同诊断最多展示 12 条，超出追加 `core/contract.truncated` 摘要，避免阻断判定被截掉。
-- 收紧 npm 包内容：`AGENTS.md`（含可写 / 只读与操作约束）/ `rules/` 留仓；`llms.txt` / `SKILLS.md` 作为消费侧 AI 入口随包发布，并与 `exports` 对齐。
+- 收紧 npm 包内容：开发约束文件留仓；AI 入口随包发布，并与产物出口对齐。
 - `README` 补 AI 入口与 ESM-only 说明；`DESIGN.md` 的玻璃条目改为只描述归属，不带实现状态。
 - `engineVersion` 保持 0.7.0（派生结果未变）。
 
@@ -225,7 +189,7 @@
 
 ## 0.4.1 - 2026-11-04
 
-- 依赖改为已发布版本（`@ultime/cli@^0.1.0` / `@ultime/studio@^0.1.0`），独立 clone 可直接安装。
+- 命令行与配置器依赖改为已发布版本，独立 clone 可直接安装。
 - 包内补齐格式化与 lint 配置，`pnpm check` 不再依赖元仓根配置。
 
 ## 0.4.0 - 2026-11-04
@@ -233,7 +197,7 @@
 - 字号 seed 化：`fontSize = { base, steps }`，默认派生仍是 9 档，产物值不变。
 - 颜色按模式配对：`onSide` 按模式声明；`foreground` 改为 `tone.{族}.solid.foreground` 配对槽位；两端同一 L 配方；实心面目标不达标只警告并写入 manifest。
 - 工具层与 `core/studio` 定义同步新字段；`kernel.json` 的 `engineVersion` 升到 0.4.0。
-- `ultime` bin 收归 core：命令与配置读写移到 `src/cli/`，通用参数 / 退出码设施依赖 `@ultime/cli`。
+- 命令入口收归本包：命令与配置读写随包提供，通用参数与退出码由已发布依赖提供。
 
 ## 0.2.0
 

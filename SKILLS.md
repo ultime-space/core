@@ -10,12 +10,12 @@
 
 | 入口 | 提供 | 形态 |
 |---|---|---|
-| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `solveFill` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / 树工具 / 合同 / 版本 | 编译 JS；零第三方运行时依赖 |
+| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK` / 树工具 / 合同 / 版本 | 编译 JS；零第三方运行时依赖 |
 | `@ultime/core/exporters` | `treeToCss` / `treeToJson` / `treeToDtcg` | 只读树 |
 | `@ultime/core/tools` | 统一管线：`resolveThemeConfig` / `exportTheme` / `exportThemeArtifacts`；构建计划 `planProject`；产物出口 `exportTokens` / `emitTokens`；选择 / 派生 `selectBuild` / `selectTree` / `deriveTree`；默认值 `THEME_DEFAULTS`；配置校验 / 语义表模板 / `exportSemantics` / `semanticsToCss` | 无文件 IO |
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验 / 预览 / 导出；选择：`selectBuild` / `selectTree`；派生：`deriveTree`；渐变判断：`planGradient` | 依赖 `@ultime/studio` |
 | `@ultime/core/seed` | seed 类型 / 默认值 / 深合并 / JSONC / 指纹 | 纯函数 |
-| `@ultime/core/checks` | `tokensRule`（`core/tokens`：字号 / 表面 / 阴影消费档位）；`contrastTargetsRule`（`core/contrast-targets`：实测 ≥ WCAG 目标，`profile` 区分官方 / 自定义）；`lineRolesRule`（`core/line-roles`：结构线不承担控件识别）；`stateOverlayRule`（`core/state-overlay`：叠墨后配对前景破门槛出报告） | 规则对象；交给 `@ultime/checks` 运行，core 不内置运行器 |
+| `@ultime/core/checks` | `tokensRule`（`core/tokens`：字号 / 表面 / 阴影消费档位）；`contrastTargetsRule`（`core/contrast-targets`：实测 ≥ WCAG 目标，`profile` 区分官方 / 自定义）；`lineRolesRule`（`core/line-roles`：结构线不承担控件识别）；`stateOverlayRule`（`core/state-overlay`：叠墨后配对前景破门槛出报告） | 规则对象；交给独立运行器执行，core 不内置运行器 |
 | `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString` | 纯函数；零 IO / DOM / Node；可在构建脚本与浏览器使用 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius` | 纯函数；零 IO / DOM / Node |
 
@@ -25,6 +25,13 @@
 - **色轴**：`color.axis.<accent|default|success|warning|danger>.<1..10>` 全量预生成；官方中性轴不带偏色，下游需要偏色时调用 `deriveNeutralAxis({ tintHue, tintChroma })`（≤0.02）或对产物用 `color-mix`。
 - **WCAG 解算**：文字墨 / 线 = 中性轴上实色（`solveInk` / `solveLine` ceiling 反解）；target 是设计目标、gate 是最低门槛；墨对最不利面（浅 = 画布 / 深 = 盖纸面浮层），线锚定平台面；描边三档 `line.structure / control / strong`。
 - **色族矩阵**：`tone.<族> = solid { fill, foreground } / soft { fill, ink } / bare { ink, line }`；配对前景品牌 / 中性 4.5、语义 3.0；柔和底 = 主色 15% 叠平台面；状态 = 材料（`state.ink` / `state.amount`）+ 官方同侧四态（浅色黑墨 / 深色白墨），下游按底选墨用 `deriveState`（不进族矩阵，不承诺对比度）。
+
+## 派生入口
+
+- `solveInk({ face, target: { target, gate? }, path, dir, verify?, bestEffort? })` → hex：沿轴取满足目标的第一格；`dir: 'dark'` 向黑极、`'light'` 向白极；`verify` 是复核面的门槛；无解默认报错，`bestEffort` 取轴端值。`solveLine` 同签名。
+- `neutralAxisPath()` → `{ top, bottom, at(lstar) }`：`top` / `bottom` 是 CIE L* 域，`at` 返回轴上的 hex；官方产物取无偏色轴。
+- `deriveNeutralAxis({ tintHue?, tintChroma? })` → 10 档 hex：仅供下游偏色轴使用；官方产物不传 tint。
+- `deriveState(base, step)` → `{ ink, alpha, solid, mix }`：按底的实际 CIE L* ≥ 50 选黑墨、否则白墨；alpha 为 disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%。官方同侧四态直接读 `state.*`。
 
 ## 统一出口
 
