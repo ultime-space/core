@@ -6,6 +6,7 @@
  * 本文件只做纯函数形状校验；产物编排在 project.ts，读盘写盘归 CLI。
  */
 
+import type { ColorFormat } from '../exporters'
 import type { SeedInput } from '../seed'
 import { SEMANTICS_TEMPLATES, type SemanticsConfig } from './semantics'
 import type { TokenPlatform } from './tokens'
@@ -16,6 +17,8 @@ export interface TokensConfig {
   platforms?: TokenPlatform[]
   output?: string
   semantics?: SemanticsConfig
+  /** CSS 颜色编译目标；省略 = `oklch`。 */
+  colorFormat?: ColorFormat
 }
 
 export interface UltimeConfig {
@@ -28,7 +31,7 @@ export interface UltimeConfig {
 }
 
 const TOP_KEYS = new Set(['$schema', 'tokens', 'selection', 'derivation'])
-const TOKEN_KEYS = new Set(['seed', 'platforms', 'output', 'semantics'])
+const TOKEN_KEYS = new Set(['seed', 'platforms', 'output', 'semantics', 'colorFormat'])
 const PLATFORMS: ReadonlySet<string> = new Set(['css', 'json', 'dtcg'])
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -56,7 +59,9 @@ export function validateConfig(config: UltimeConfig): string[] {
   const tokens = config.tokens as unknown as Record<string, unknown>
 
   for (const key of Object.keys(tokens)) {
-    if (!TOKEN_KEYS.has(key)) issues.push(`tokens 未知字段：${key}（可用：seed / platforms / output / semantics）`)
+    if (!TOKEN_KEYS.has(key)) {
+      issues.push(`tokens 未知字段：${key}（可用：seed / platforms / output / semantics / colorFormat）`)
+    }
   }
 
   if (tokens.seed !== undefined && typeof tokens.seed !== 'string' && !isObject(tokens.seed)) {
@@ -77,6 +82,10 @@ export function validateConfig(config: UltimeConfig): string[] {
 
   if (tokens.output !== undefined && (typeof tokens.output !== 'string' || !tokens.output.trim())) {
     issues.push('tokens.output 必须是非空字符串（目录）')
+  }
+
+  if (tokens.colorFormat !== undefined && tokens.colorFormat !== 'oklch' && tokens.colorFormat !== 'hex') {
+    issues.push('tokens.colorFormat 必须是 oklch 或 hex')
   }
 
   if (tokens.semantics !== undefined) {

@@ -18,15 +18,14 @@ const contextWith = (files: Record<string, string>): ChecksRuleContext => ({
 /** 正例 manifest：默认构建的报告（全部 pass，soft 强档 warn 属预期读数）。 */
 const manifestOf = (): string => JSON.stringify(buildManifest(buildCore()))
 
-const runContrast = async (manifest: string) => contrastTargetsRule.run(contextWith({ 'kernel.json': manifest }), {})
+const runContrast = async (manifest: string, options: Record<string, unknown> = {}) =>
+  contrastTargetsRule.run(contextWith({ 'kernel.json': manifest }), options)
 const runOverlay = async (manifest: string) => stateOverlayRule.run(contextWith({ 'kernel.json': manifest }), {})
 
 describe('core/contrast-targets', () => {
-  it('正例：默认构建的报告无 error（soft 强档物理上限出 warn，带原因）', async () => {
+  it('正例：默认构建无 error（低于设计目标只 warn）', async () => {
     const findings = await runContrast(manifestOf())
     expect(findings.every((item) => item.level === 'warn')).toBe(true)
-    expect(findings.length).toBeGreaterThan(0)
-    expect(findings.every((item) => item.message.length > 0)).toBe(true)
   })
 
   it('反例：破门槛的行升为 error', async () => {
@@ -37,6 +36,17 @@ describe('core/contrast-targets', () => {
     row.ratio = 1.1
     const findings = await runContrast(JSON.stringify(data))
     expect(findings.some((item) => item.level === 'error' && item.message.includes(row.token))).toBe(true)
+  })
+
+  it('自定义 profile：破门槛只 warn，不阻断', async () => {
+    const manifest = manifestOf()
+    const data = JSON.parse(manifest)
+    const row = data.color.report.find((item: { id: string }) => item.id === 'line-target')
+    row.level = 'deviation'
+    row.ratio = 1.1
+    const findings = await runContrast(JSON.stringify(data), { profile: 'custom' })
+    expect(findings.some((item) => item.level === 'warn' && item.message.includes(row.token))).toBe(true)
+    expect(findings.every((item) => item.level === 'warn')).toBe(true)
   })
 
   it('配置错误：缺 color.report 报 CONFIG', async () => {

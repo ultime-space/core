@@ -17,7 +17,6 @@ export {
   type GradientRules,
 } from './model/color/gradient'
 export {
-  apcaLc,
   neutralAxisPath,
   solveInk,
   solveLine,
@@ -25,6 +24,9 @@ export {
   type AxisPath,
   type InkTarget,
 } from './model/color/solve'
+export { deriveNeutralAxis, TINT_CHROMA_MAX } from './model/color/axis'
+export { deriveState, type StateOverlay } from './model/color/state'
+export { STATE_ALPHA, STATE_INK, type StateStep } from './model/color/targets'
 export type { LightColors, LightDepth, LightForm, LightSolveInput, LightSolveResult } from './model/light'
 export * from './contracts'
 export * from './exporters'

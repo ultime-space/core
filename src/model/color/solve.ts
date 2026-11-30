@@ -1,19 +1,16 @@
 /**
  * 感知反解：文字墨 / 线的规范值 = 中性轴上实色——沿轴路径按 8-bit 格扫描，
  * 取「不小于目标的第一格」（ceiling，靠近声明底的一侧）。
- * 双锁内建：感知目标（APCA Lc）与 WCAG 门槛都满足才算到位；
+ * 官方只保留 WCAG 2.x：target 是设计目标，gate 是复核面门槛；
  * 等价 alpha 配方（模式墨 + α）是同一解算的另一种载体，由消费方按需换算。
  * 只在中性轴上反解，不存解出的 hex 常量表。
  */
 
-import { calcAPCA } from 'apca-w3'
-import { chromaEnvelope, okL, AXIS_L, TINT_CHROMA_MAX } from './axis'
+import { okL, AXIS_L } from './axis'
 import { POLE_DARK_LSTAR } from './face'
-import { clamp, contrast } from './math'
-import { chromaMax, fromOklch } from './oklch'
-
-/** APCA Lc（取绝对值：目标按量级比较，方向由声明底与候选的明度关系决定）。 */
-export const apcaLc = (text: string, bg: string): number => Math.abs(calcAPCA(text, bg))
+import { clamp, contrast, lstar } from './math'
+import { chromaMax, fromOklch, oklchToHex } from './oklch'
+import type { ContrastTarget } from './targets'
 
 /** 轴路径：明度域（CIE L*）+ 取值函数；求解沿它扫描 8-bit 格。 */
 export interface AxisPath {
@@ -22,44 +19,19 @@ export interface AxisPath {
   at: (lstar: number) => string
 }
 
-/** 中性轴路径：极点之间等 L*，tint 偏色沿包络。 */
-export function neutralAxisPath(tint: { tintHue?: number | null; tintChroma?: number } = {}): AxisPath {
+/** 中性轴路径：极点之间等 L*，官方无偏色；tint 轴由下游 `deriveNeutralAxis` 自行派生。 */
+export function neutralAxisPath(): AxisPath {
   const top = AXIS_L[0]
   const bottom = POLE_DARK_LSTAR
-  const hue = tint.tintHue ?? 0
-  const chroma = clamp(tint.tintChroma ?? 0, 0, TINT_CHROMA_MAX)
   return {
     top,
     bottom,
-    at: (lstar) => {
-      const t = (top - lstar) / (top - bottom)
-      const c = chroma > 0 ? Math.min(chroma * chromaEnvelope(t), chromaMax(okL(lstar), hue)) : 0
-      return fromOklch(okL(lstar), c, hue)
-    },
+    at: (lstar) => fromOklch(okL(lstar), 0, 0),
   }
 }
 
-/** 一个感知档位：APCA Lc 目标（纯比值档传 null）+ WCAG 双锁 + 复核门槛。 */
-export interface InkTarget {
-  lc: number | null
-  wcag: number
-  /** 复核门槛（其余声明面只要求它）。缺省 = wcag。 */
-  floor?: number
-}
-
-const CIE_LSTAR_MIN_Y = 216 / 24389
-const lstarOf = (y: number): number => (y > CIE_LSTAR_MIN_Y ? 116 * Math.cbrt(y) - 16 : (y * 24389) / 27)
-
-const relLumChannel = (c: number): number => {
-  const v = c / 255
-  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-}
-
-const lstarOfHex = (hex: string): number => {
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.replace('#', '').slice(i, i + 2), 16))
-  const y = 0.2126 * relLumChannel(r) + 0.7152 * relLumChannel(g) + 0.0722 * relLumChannel(b)
-  return lstarOf(y)
-}
+/** 一个目标档：WCAG 设计目标 + 复核门槛（缺省 gate = target）。 */
+export type InkTarget = ContrastTarget
 
 const meets = (
   candidate: string,
@@ -67,9 +39,7 @@ const meets = (
   target: InkTarget,
   verify: Array<{ face: string; wcag: number }>,
 ): boolean => {
-  if (contrast(candidate, face) < target.wcag) return false
-  if (target.lc == null) return verify.every((item) => contrast(candidate, item.face) >= item.wcag)
-  if (apcaLc(candidate, face) < target.lc) return false
+  if (contrast(candidate, face) < target.target) return false
   return verify.every((item) => contrast(candidate, item.face) >= item.wcag)
 }
 
@@ -87,7 +57,7 @@ export interface AxisInkInput {
 
 /** 沿轴路径向墨极扫描 8-bit 格，取第一个同时满足 Lc 与 WCAG 的值。起点夹在轴明度域内。 */
 export function solveInk({ face, target, path, dir, verify = [], bestEffort = false }: AxisInkInput): string {
-  const faceLstar = clamp(lstarOfHex(face), path.bottom, path.top)
+  const faceLstar = clamp(lstar(face), path.bottom, path.top)
   const step = (path.top - path.bottom) / 255
   const delta = dir === 'dark' ? -step : step
   const end = dir === 'dark' ? path.bottom : path.top
@@ -131,7 +101,10 @@ export function solveFill({
   const light = onSide === 'light'
   const dir = light ? -1 : 1
   const start = light ? 100 : 0
-  const at = (tone: number) => fromOklch(tone, Math.min(chromaRatio * chromaMax(tone, hue), chromaMax(tone, hue)), hue)
+  const at = (tone: number) => {
+    const max = chromaMax(tone, hue)
+    return oklchToHex(tone, Math.min(chromaRatio * max, max), hue)
+  }
   const feasible = (tone: number): boolean =>
     contrast(onColor, at(tone)) >= target && verify.every((item) => contrast(at(tone), item.face) >= item.wcag)
   let limit: number | null = null
@@ -144,6 +117,8 @@ export function solveFill({
   }
   if (limit == null) return { tone: light ? 0 : 100, hex: at(light ? 0 : 100), solved: false }
   if (preferredTone == null) return { tone: limit, hex: at(limit), solved: true }
-  const tone = light ? Math.min(preferredTone, limit) : Math.max(preferredTone, limit)
+  const preferred = light ? Math.min(preferredTone, limit) : Math.max(preferredTone, limit)
+  /* 锚点只在可行域内取；不可达时退回边界，不输出未复核的值。 */
+  const tone = feasible(preferred) ? preferred : limit
   return { tone, hex: at(tone), solved: true }
 }

@@ -57,7 +57,9 @@ export interface FaceCarrier {
   alpha: number
 }
 
-/** 读数与声明底重合（封顶 / 封底）时载体退化为实色（alpha 1），读数承诺不变。 */
+/**
+ * 读数与声明底重合（封顶 / 封底）时载体退化为实色（alpha 1），读数承诺不变。
+ */
 function solveCarrier(reading: string, base: string): FaceCarrier {
   const c = parseHex(reading)[0]
   const s = parseHex(base)[0]
@@ -81,26 +83,34 @@ export interface FaceSet {
   paper: string
 }
 
-export function deriveFaces(): { light: FaceSet; dark: FaceSet } {
+export function deriveFaces(): {
+  light: FaceSet
+  dark: FaceSet
+} {
+  /* 阶梯先在对比度空间的无彩灰上解；官方面不带 tint。 */
   const lightCanvas = grayAt(w(POLE_LIGHT) / FACE_LEVEL_RATIO)
-  const darkCanvas = POLE_DARK
   const lightRaised = POLE_LIGHT
+  const lightFloat = stepFace(lightRaised, 'up')
+  const lightInset = stepFace(lightCanvas, 'down')
+  const darkCanvas = POLE_DARK
   const darkRaised = stepFace(darkCanvas, 'up')
+  const darkFloat = stepFace(darkRaised, 'up')
+  const darkInset = stepFace(darkCanvas, 'down')
 
   const light: FaceSet = {
     canvas: lightCanvas,
     raised: solveCarrier(lightRaised, lightCanvas),
-    float: solveCarrier(stepFace(lightRaised, 'up'), lightRaised),
+    float: solveCarrier(lightFloat, lightRaised),
     floatPaper: solveCarrier(stepFace(PAPER_LIGHT, 'up'), PAPER_LIGHT),
-    inset: solveCarrier(stepFace(lightCanvas, 'down'), lightCanvas),
+    inset: solveCarrier(lightInset, lightCanvas),
     paper: PAPER_LIGHT,
   }
   const dark: FaceSet = {
     canvas: darkCanvas,
     raised: solveCarrier(darkRaised, darkCanvas),
-    float: solveCarrier(stepFace(darkRaised, 'up'), darkRaised),
+    float: solveCarrier(darkFloat, darkRaised),
     floatPaper: solveCarrier(stepFace(PAPER_DARK, 'up'), PAPER_DARK),
-    inset: solveCarrier(stepFace(darkCanvas, 'down'), darkCanvas),
+    inset: solveCarrier(darkInset, darkCanvas),
     paper: PAPER_DARK,
   }
   return { light, dark }

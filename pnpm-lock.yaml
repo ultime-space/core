@@ -172,9 +172,6 @@ importers:
       '@ultime/studio':
         specifier: ^0.4.1
         version: 0.4.1
-      apca-w3:
-        specifier: ^0.1.9
-        version: 0.1.9
     devDependencies:
       '@arethetypeswrong/core':
         specifier: ^0.18.5
@@ -1137,9 +1134,6 @@ packages:
     resolution: {integrity: sha512-Cxwpt2SfTzTtXcfOlzGEee8O+c+MmUgGrNiBcXnuWxuFJHe6a5Hz7qwhwe5OgaSYI0IJvkLqWX1ASG+cJOkEiA==}
     engines: {node: '>=10'}
 
-  apca-w3@0.1.9:
-    resolution: {integrity: sha512-Zrf6AeBeQjNe/fxK7U1jCo5zfdjDl6T4/kdw5Xlky3G7u+EJTZkyItjMYQGtwf9pkftsINxcYyOpuLkzKf1ITQ==}
-
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
 
@@ -1153,9 +1147,6 @@ packages:
 
   cjs-module-lexer@1.4.3:
     resolution: {integrity: sha512-9z8TZaGM1pfswYeXrUpzPrkx8UnWYdhJclsiYMm6x/w5+nN+8Tf/LnAgfLGQCm59qAOxU8WwHEq2vNwF6i4j+Q==}
-
-  colorparsley@0.1.8:
-    resolution: {integrity: sha512-rObESTTTE6G5qO5WFwFxWPggpw4KfpxnLC6Ssl8bITBnNVRhDsyCeTRAUxWQNVTx2pRknKlO2nddYTxjkdNFaw==}
 
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
@@ -2178,10 +2169,6 @@ snapshots:
 
   ansi-styles@5.2.0: {}
 
-  apca-w3@0.1.9:
-    dependencies:
-      colorparsley: 0.1.8
-
   aria-query@5.3.0:
     dependencies:
       dequal: 2.0.3
@@ -2191,8 +2178,6 @@ snapshots:
   chai@6.3.0: {}
 
   cjs-module-lexer@1.4.3: {}
-
-  colorparsley@0.1.8: {}
 
   convert-source-map@2.0.0: {}
 

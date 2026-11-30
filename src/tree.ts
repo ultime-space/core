@@ -14,6 +14,8 @@
  *       `dimension` 的 `unit` 只声明量纲，不声明交付写法。
  */
 
+import { toOklch } from './model/color/oklch'
+
 /** DTCG 类型（只保留内核实际用到的）。 */
 export type TokenType =
   | 'dimension'
@@ -37,10 +39,12 @@ export interface DurationValue {
   unit: 'ms'
 }
 
-/** 颜色：sRGB 分量（0–1）+ alpha；`hex` 是同一值的可读形式。 */
+/** 颜色：OKLCH 规范值（l 0–1 / c / h 0–360）+ alpha；`hex` 是同一值的可读回退。 */
 export interface ColorValue {
-  colorSpace: 'srgb'
-  components: [number, number, number]
+  colorSpace: 'oklch'
+  l: number
+  c: number
+  h: number
   alpha: number
   hex: string
 }
@@ -103,17 +107,21 @@ export function parseHex(text: string): [number, number, number] {
   return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16)) as [number, number, number]
 }
 
-/** sRGB 颜色值；alpha 是 0–1。 */
+/** OKLCH 颜色值；alpha 是 0–1。 */
 export const color = (hex: string, alpha = 1): ColorValue => {
   const [r, g, b] = parseHex(hex)
+  const normalized = `#${[r, g, b]
+    .map((c) => c.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`
+  const { tone, chroma, hue } = toOklch(normalized)
   return {
-    colorSpace: 'srgb',
-    components: [r / 255, g / 255, b / 255],
+    colorSpace: 'oklch',
+    l: tone / 100,
+    c: chroma,
+    h: chroma < 1e-4 ? 0 : hue,
     alpha,
-    hex: `#${[r, g, b]
-      .map((c) => c.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase()}`,
+    hex: normalized,
   }
 }
 

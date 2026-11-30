@@ -18,5 +18,6 @@ export const THEME_DEFAULTS: ThemeConfig = {
     seed: EXAMPLE_SEED,
     platforms: DEFAULT_PLATFORMS,
     output: DEFAULT_OUTPUT,
+    colorFormat: 'oklch',
   },
 }

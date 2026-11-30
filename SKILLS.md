@@ -1,8 +1,8 @@
 # @ultime/core · 可调用能力
 
 > 定位：AI 可调用的入口、产物与错误语义。字段清单以 `ultime-core schema --json` 为准，本文件不手抄。
-> 适用版本：2.0.x
-> 同步基线：1.0.x（手写；导出面或 schema 变化时同批更新）
+> 适用版本：3.0.0（未发布）
+> 同步基线：3.0.0（手写；导出面或 schema 变化时同批更新）
 
 ---
 
@@ -10,14 +10,21 @@
 
 | 入口 | 提供 | 形态 |
 |---|---|---|
-| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / 树工具 / 合同 / 版本 | 编译 JS，零第三方依赖 |
+| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `solveFill` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / 树工具 / 合同 / 版本 | 编译 JS；零第三方运行时依赖 |
 | `@ultime/core/exporters` | `treeToCss` / `treeToJson` / `treeToDtcg` | 只读树 |
 | `@ultime/core/tools` | 统一管线：`resolveThemeConfig` / `exportTheme` / `exportThemeArtifacts`；构建计划 `planProject`；产物出口 `exportTokens` / `emitTokens`；选择 / 派生 `selectBuild` / `selectTree` / `deriveTree`；默认值 `THEME_DEFAULTS`；配置校验 / 语义表模板 / `exportSemantics` / `semanticsToCss` | 无文件 IO |
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验 / 预览 / 导出；选择：`selectBuild` / `selectTree`；派生：`deriveTree`；渐变判断：`planGradient` | 依赖 `@ultime/studio` |
 | `@ultime/core/seed` | seed 类型 / 默认值 / 深合并 / JSONC / 指纹 | 纯函数 |
-| `@ultime/core/checks` | `tokensRule`（规则 ID `core/tokens`）：按 `kernel.json.tiers` 校验字号 / 表面 / 阴影消费 | 规则对象；交给 `@ultime/checks` 运行，core 不内置运行器 |
+| `@ultime/core/checks` | `tokensRule`（`core/tokens`：字号 / 表面 / 阴影消费档位）；`contrastTargetsRule`（`core/contrast-targets`：实测 ≥ WCAG 目标，`profile` 区分官方 / 自定义）；`lineRolesRule`（`core/line-roles`：结构线不承担控件识别）；`stateOverlayRule`（`core/state-overlay`：叠墨后配对前景破门槛出报告） | 规则对象；交给 `@ultime/checks` 运行，core 不内置运行器 |
 | `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString` | 纯函数；零 IO / DOM / Node；可在构建脚本与浏览器使用 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius` | 纯函数；零 IO / DOM / Node |
+
+## 3.0 模型要点
+
+- **面阶**：画布 / 平台面两级，级比 1.125、极点 `#FBFBFB` / `#0B0B0B`；浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）；纸面独立。树里 `surface.raised` / `float` / `inset` 是 `alpha`（默认载体）+ `solid`（合成读数）+ `base`（声明底引用）三件。
+- **色轴**：`color.axis.<accent|default|success|warning|danger>.<1..10>` 全量预生成；官方中性轴不带偏色，下游需要偏色时调用 `deriveNeutralAxis({ tintHue, tintChroma })`（≤0.02）或对产物用 `color-mix`。
+- **WCAG 解算**：文字墨 / 线 = 中性轴上实色（`solveInk` / `solveLine` ceiling 反解）；target 是设计目标、gate 是最低门槛；墨对最不利面（浅 = 画布 / 深 = 盖纸面浮层），线锚定平台面；描边三档 `line.structure / control / strong`。
+- **色族矩阵**：`tone.<族> = solid { fill, foreground } / soft { fill, ink } / bare { ink, line }`；配对前景品牌 / 中性 4.5、语义 3.0；柔和底 = 主色 15% 叠平台面；状态 = 材料（`state.ink` / `state.amount`）+ 官方同侧四态（浅色黑墨 / 深色白墨），下游按底选墨用 `deriveState`（不进族矩阵，不承诺对比度）。
 
 ## 统一出口
 
@@ -65,6 +72,7 @@ CLI、库 API 与 `core/studio` 都走这条路径；`planProject` 只作为引�
     "seed": "./design/seed.json",
     "platforms": ["css", "json", "dtcg"],
     "output": "src/styles/tokens",
+    "colorFormat": "oklch",
     "semantics": { "template": "default" }
   },
   "selection": { "categories": ["skeleton"], "steps": { "space": [1, 2] } },

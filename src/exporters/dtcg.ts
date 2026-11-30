@@ -26,8 +26,10 @@ const dimension = (value: DimensionValue) => ({ value: value.value, unit: value.
 const duration = (value: DurationValue) => ({ value: value.value, unit: value.unit })
 
 const color = (value: ColorValue) => ({
-  colorSpace: 'srgb',
-  components: value.components.map((c) => +c.toFixed(4)),
+  colorSpace: 'oklch',
+  l: +value.l.toFixed(4),
+  c: +value.c.toFixed(4),
+  h: +value.h.toFixed(2),
   alpha: value.alpha,
   hex: value.hex,
 })

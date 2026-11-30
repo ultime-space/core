@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 
 import { buildCore, type CoreResult } from '../src/build'
-import { composite } from '../src/model/color/math'
-import { apcaLc } from '../src/model/color/solve'
+import { composite, lstar } from '../src/model/color/math'
 import { contrast } from '../src/model/color/math'
 import { toOklch } from '../src/model/color/oklch'
 
@@ -33,10 +32,8 @@ describe('core 3.0 · 色族、语义色与状态', () => {
     for (const [name, mid] of Object.entries(midpoints)) {
       for (const mode of ['light', 'dark'] as const) {
         const fill = toneOf(result, name).solid.fill.$value[mode].hex
-        const ok = toOklch(fill)
-        const lstar = (ok.tone / 100) * 116 - 16
         const anchor = mode === 'light' ? mid - 7 : mid + 7
-        expect(Math.abs(lstar - anchor)).toBeLessThanOrEqual(3)
+        expect(Math.abs(lstar(fill) - anchor)).toBeLessThanOrEqual(1)
         const fg = toneOf(result, name).solid.foreground.$value[mode].hex
         expect(contrast(fg, fill)).toBeGreaterThanOrEqual(3)
       }
@@ -50,6 +47,15 @@ describe('core 3.0 · 色族、语义色与状态', () => {
     }
   })
 
+  it('chromaFloor 是彩度下限：低彩度 seed 下主色被抬到下限', () => {
+    const low = buildCore({ color: { chromaRatio: 0.02, accent: { chromaFloor: 0 } } })
+    const floored = buildCore({ color: { chromaRatio: 0.02, accent: { chromaFloor: 0.1 } } })
+    const chroma = (hex: string) => toOklch(hex).chroma
+    expect(chroma(floored.color.families.primary.light.fill)).toBeGreaterThan(
+      chroma(low.color.families.primary.light.fill) * 4,
+    )
+  })
+
   it('填充作为图元对画布 ≥3:1', () => {
     for (const name of ['primary', 'danger', 'warning', 'success']) {
       for (const mode of ['light', 'dark'] as const) {
@@ -60,60 +66,68 @@ describe('core 3.0 · 色族、语义色与状态', () => {
     }
   })
 
-  it('柔和底 = 主色 15% 叠所在表面（平台面），柔和前景 ≥75 Lc', () => {
+  it('柔和底 = 主色 15% 叠所在表面（平台面），族墨 7 / 4.5 / 3', () => {
     for (const name of ['primary', 'danger', 'warning', 'success']) {
       for (const mode of ['light', 'dark'] as const) {
         const f = toneOf(result, name)
         const platform = faces.raised.solid.$value[mode].hex
         expect(f.soft.fill.$value[mode].hex).toBe(composite(f.solid.fill.$value[mode].hex, 0.15, platform))
-        const base = f.soft.ink.base.$value[mode].hex
-        expect(apcaLc(base, f.soft.fill.$value[mode].hex)).toBeGreaterThanOrEqual(75)
-        expect(contrast(base, f.soft.fill.$value[mode].hex)).toBeGreaterThanOrEqual(4.5)
-        expect(apcaLc(f.soft.ink.weak.$value[mode].hex, f.soft.fill.$value[mode].hex)).toBeGreaterThanOrEqual(60)
+        const soft = f.soft.fill.$value[mode].hex
+        expect(contrast(f.soft.ink.strong.$value[mode].hex, soft)).toBeGreaterThanOrEqual(7)
+        expect(contrast(f.soft.ink.base.$value[mode].hex, soft)).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(f.soft.ink.weak.$value[mode].hex, soft)).toBeGreaterThanOrEqual(3)
       }
     }
   })
 
-  it('族墨三档（bare）：90 / 75 / 60 Lc 对最不利面，门槛 4.5 过实测极值面', () => {
+  it('族墨三档（bare）：7 / 4.5 / 3 对最不利面', () => {
     for (const name of ['primary', 'danger', 'warning', 'success']) {
       for (const mode of ['light', 'dark'] as const) {
         const f = toneOf(result, name)
         const worst = mode === 'light' ? faces.canvas.$value.light.hex : faces.float.solid.$value.dark.hex
-        for (const [key, lc] of [
-          ['strong', 90],
-          ['base', 75],
-          ['weak', 60],
+        for (const [key, target] of [
+          ['strong', 7],
+          ['base', 4.5],
+          ['weak', 3],
         ] as const) {
           const hex = f.bare.ink[key].$value[mode].hex
-          expect(apcaLc(hex, worst)).toBeGreaterThanOrEqual(lc)
-          expect(contrast(hex, worst)).toBeGreaterThanOrEqual(4.5)
+          expect(contrast(hex, worst)).toBeGreaterThanOrEqual(target)
         }
       }
     }
   })
 
-  it('族线三档（bare）：锚定平台面 15 / 30 / 45 Lc，强档另 ≥3:1', () => {
+  it('族线三档（bare）：锚定平台面 1.16 / 1.45 / 3', () => {
     for (const name of ['primary', 'danger', 'warning', 'success']) {
       for (const mode of ['light', 'dark'] as const) {
         const f = toneOf(result, name)
         const platform = faces.raised.solid.$value[mode].hex
-        for (const [key, lc] of [
-          ['weak', 15],
-          ['base', 30],
-          ['strong', 45],
+        for (const [key, target] of [
+          ['weak', 1.16],
+          ['base', 1.45],
+          ['strong', 3],
         ] as const) {
           const hex = f.bare.line[key].$value[mode].hex
-          expect(apcaLc(hex, platform)).toBeGreaterThanOrEqual(lc)
+          expect(contrast(hex, platform)).toBeGreaterThanOrEqual(target)
         }
-        expect(contrast(f.bare.line.strong.$value[mode].hex, platform)).toBeGreaterThanOrEqual(3)
       }
     }
   })
 
-  it('状态 = 统一叠墨固定梯度，最坏态只报告（state-overlay 行）', () => {
+  it('状态 = 材料 + 统一 alpha，官方同侧统一；最坏态只报告', () => {
+    const state = (result.tree.color as Record<string, any>).state
+    expect(state.ink.dark.$value.hex).toBe('#000000')
+    expect(state.ink.light.$value.hex).toBe('#FFFFFF')
+    expect(state.amount.hover.$value).toBeCloseTo(0.065, 3)
+    expect(state.amount.selected.$value).toBeCloseTo(0.095, 3)
+    expect(state.amount.pressed.$value).toBeCloseTo(0.125, 3)
+    expect(state.amount.disabled.$value).toBeCloseTo(0.035, 3)
+    expect(state.hover.$value.light.hex).toBe('#000000')
+    expect(state.hover.$value.dark.hex).toBe('#FFFFFF')
+    expect(state.hover.$value.light.alpha).toBeCloseTo(0.065, 3)
+    expect(state.hover.$value.dark.alpha).toBeCloseTo(0.065, 3)
     const rows = result.color.report.filter((row) => row.id === 'state-overlay')
     expect(rows.length).toBeGreaterThan(0)
-    /* 叠墨行含族实心面（叠墨后配对前景），全部 pass（不承诺、仅报告）。 */
     expect(rows.some((row) => row.token.startsWith('state.') && row.against.startsWith('tone.'))).toBe(true)
     expect(rows.every((row) => row.level === 'pass')).toBe(true)
   })

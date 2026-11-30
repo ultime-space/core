@@ -13,7 +13,6 @@ interface ReportRow {
   token: string
   against: string
   ratio: number
-  apca?: number
   need: number
   target: number
   floor: number
@@ -43,14 +42,15 @@ function readReport(ctx: { exists(file: string): boolean; read(file: string): st
 /** 感知目标行集合。 */
 const PERCEPTUAL_IDS = new Set(['ink-contrast', 'line-target', 'tone-ink', 'tone-foreground', 'tone-fill-graphic'])
 
-/** 「实测 ≥ 目标（ceiling）」：破门槛 error、低于感知目标 warn。 */
+/** 「实测 ≥ 目标（ceiling）」：破门槛按 profile 定级；低于目标但过门槛出报告。 */
 export const contrastTargetsRule: ChecksRule = {
   name: 'contrast-targets',
   id: 'core/contrast-targets',
-  description: '按 manifest 报告校验感知目标（ceiling）：实测不得低于门槛，低于目标出报告',
-  optionKeys: ['manifest'],
+  description: '按 manifest 报告校验 WCAG 目标（ceiling）：实测不得低于门槛，低于目标出报告',
+  optionKeys: ['manifest', 'profile'],
   run(ctx, rawOptions) {
     const manifest = typeof rawOptions.manifest === 'string' ? rawOptions.manifest : 'kernel.json'
+    const profile = rawOptions.profile === 'custom' ? 'custom' : 'official'
     const rows = readReport(ctx, manifest)
     const findings: ChecksFinding[] = []
     for (const row of rows) {
@@ -58,22 +58,21 @@ export const contrastTargetsRule: ChecksRule = {
       if (row.level === 'deviation') {
         findings.push({
           ruleId: 'core/contrast-targets',
-          level: 'error',
+          level: profile === 'custom' ? 'warn' : 'error',
           file: manifest,
-          message: `${row.token} @ ${row.against}（${row.mode}）实测 ${
-            row.apca != null ? `Lc ${row.apca}` : `比值 ${row.ratio}`
-          }，低于门槛 ${row.floor}`,
-          hint: '目标取「不小于目标的第一格」；破门槛属于构建缺陷，回查派生或 allow 登记',
+          message: `${row.token} @ ${row.against}（${row.mode}）实测比值 ${row.ratio}，低于门槛 ${row.floor}`,
+          hint:
+            profile === 'custom'
+              ? '业务自定义风格只以 WCAG 门槛告警；仍建议回查派生参数'
+              : '官方产物破门槛属于构建缺陷，回查派生或 allow 登记',
         })
       } else if (row.level === 'warn') {
         findings.push({
           ruleId: 'core/contrast-targets',
           level: 'warn',
           file: manifest,
-          message: `${row.token} @ ${row.against}（${row.mode}）实测 ${
-            row.apca != null ? `Lc ${row.apca}` : `比值 ${row.ratio}`
-          }，低于目标 ${row.target}（门槛 ${row.floor} 已满足）`,
-          hint: row.reason ?? '复核面按门槛复核；低于感知目标的读数需要人判是否登记',
+          message: `${row.token} @ ${row.against}（${row.mode}）实测比值 ${row.ratio}，低于目标 ${row.target}（门槛 ${row.floor} 已满足）`,
+          hint: row.reason ?? '复核面按门槛复核；低于设计目标的读数需要人判是否登记',
         })
       }
     }

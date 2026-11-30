@@ -37,6 +37,19 @@ describe('tools · 项目配置', () => {
     expect(validateConfig({ tokens: { output: '  ' } }).join(' ')).toContain('tokens.output')
   })
 
+  it('colorFormat 只接受 oklch / hex，并作用于 tokens.css', () => {
+    expect(validateConfig({ tokens: { colorFormat: 'oklch' } })).toEqual([])
+    expect(validateConfig({ tokens: { colorFormat: 'hex' } })).toEqual([])
+    expect(validateConfig({ tokens: { colorFormat: 'srgb' } } as never).join(' ')).toContain('tokens.colorFormat')
+
+    const css = (format: 'oklch' | 'hex'): string =>
+      exportArtifacts({ tokens: { output: 'styles', colorFormat: format } }).find((file) =>
+        file.path.endsWith('tokens.css'),
+      )!.content
+    expect(css('oklch')).toContain('light-dark(oklch(')
+    expect(css('hex')).toContain('light-dark(#EEEEEE, #0B0B0B)')
+  })
+
   it('默认导出四份产物，路径落在 output 目录', () => {
     const files = exportArtifacts({ tokens: { output: 'styles' } })
     expect(files.map((file) => file.path)).toEqual([

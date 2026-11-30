@@ -74,17 +74,6 @@ const PRESETS: Preset<ThemeConfig>[] = [
       }
     }),
   },
-  {
-    id: 'tinted-neutral',
-    label: '偏蓝中性',
-    description: '中性轴走 Element 式偏蓝 tint（250 / 0.02）',
-    config: variant((draft) => {
-      draft.tokens.seed.color = {
-        ...draft.tokens.seed.color,
-        neutral: { tintHue: 250, tintChroma: 0.02 },
-      }
-    }),
-  },
 ]
 
 const SCENARIOS = [

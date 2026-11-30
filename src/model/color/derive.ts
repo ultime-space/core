@@ -8,10 +8,19 @@ import type { ColorSeed } from '../../seed'
 import { color, mode, type ColorValue, type ModeValue } from '../../tree'
 import { CONTRAST, clamp, composite, contrast, relLum } from './math'
 import { chromaMax, fromOklch, toOklch } from './oklch'
-import { AXIS_CHROMA_FACTOR, AXIS_L, deriveRoleAxes, okL, type AxisRole } from './axis'
+import { AXIS_CHROMA_FACTOR, AXIS_L, deriveRoleAxes, okL, toneForLstar, type AxisRole } from './axis'
 import { FACE_LEVEL_RATIO, FACE_RATIO_BAND, deriveFaces, POLE_DARK_LSTAR, type FaceCarrier, type FaceSet } from './face'
-import { neutralAxisPath, apcaLc, solveFill, solveInk, type AxisPath } from './solve'
-import { FAMILY_INK_TARGETS, INK_TARGETS, LINE_TARGETS, PAIR_FOREGROUND, STATE_OVERLAY, type LineStep } from './targets'
+import { neutralAxisPath, solveFill, solveInk, type AxisPath } from './solve'
+import {
+  FAMILY_INK_TARGETS,
+  INK_TARGETS,
+  LINE_TARGETS,
+  PAIR_FOREGROUND,
+  STATE_ALPHA,
+  STATE_INK,
+  type LineStep,
+  type StateStep,
+} from './targets'
 function toneColor(tone: number, hue: number, chromaRatio: number): string {
   const max = chromaMax(tone, hue)
   return fromOklch(tone, Math.min(chromaRatio * max, max), hue)
@@ -65,6 +74,7 @@ function deriveFamily({
   hue,
   chromaRatio,
   anchor,
+  anchorLstar,
   pairTarget,
   onSide,
   onColors,
@@ -79,8 +89,10 @@ function deriveFamily({
   role: 'brand' | 'neutral' | 'semantic'
   hue: number
   chromaRatio: number
-  /** 锚点明度（OKLCH tone，按模式：语义 = 中点 ±7，品牌 = seed 锚点）；中性族不适用。 */
+  /** 锚点明度（OKLCH tone；品牌 = seed 锚点）；语义族改用 `anchorLstar`。 */
   anchor: { light: number | null; dark: number | null }
+  /** 锚点 CIE L*（语义族 = 中点 ±7）；给定时优先于 `anchor`。 */
+  anchorLstar?: { light: number | null; dark: number | null }
   pairTarget: number
   onSide: { light: 'light' | 'dark'; dark: 'light' | 'dark' }
   onColors: { light: string; dark: string }
@@ -92,14 +104,15 @@ function deriveFamily({
   neutralFill: { light: string; dark: string } | null
   chromaFloor?: number
 }): { family: Family; solved: { light: boolean; dark: boolean } } {
-  const path = familyAxisPath(hue, chromaRatio)
-  const ratio = role === 'neutral' ? 0 : Math.max(chromaRatio, Math.min(chromaFloor, chromaRatio || chromaFloor))
+  const ratio = role === 'neutral' ? 0 : clamp(Math.max(chromaRatio, chromaFloor), 0, 1)
+  const path = familyAxisPath(hue, ratio)
   const perMode = (mode: 'light' | 'dark'): { mode: FamilyMode; solved: boolean } => {
     const side = onSide[mode]
     const onColor = onColors[side]
     const set = faces[mode]
     const platform = set.raised.reading
     const dir = mode === 'light' ? ('dark' as const) : ('light' as const)
+    const preferredTone = anchorLstar?.[mode] != null ? toneForLstar(anchorLstar[mode]!, hue, ratio) : anchor[mode]
 
     /* 实心填充：配对前景目标反解 + 图元 3:1（对画布）。 */
     let fill: string
@@ -113,7 +126,7 @@ function deriveFamily({
         onSide: side,
         onColor,
         target: pairTarget,
-        preferredTone: anchor[mode],
+        preferredTone,
         verify: [{ face: set.canvas, wcag: CONTRAST.graphic }],
       })
       fill = result.hex
@@ -123,12 +136,11 @@ function deriveFamily({
     /* 柔和底 = 主色 15% 叠平台面（实色合成）。 */
     const soft = composite(fill, 0.15, platform)
 
-    /* 族墨三档：soft 底 90 / 75 / 60 Lc（门槛 4.5）；中性最不利面同套三档。
-     * 浅色 soft 底的 APCA 上限 ~81，强档 90 物理不可达时取轴端值（bestEffort），报告如实标注。 */
-    const inkTrio = (face: string, verify: Array<{ face: string; wcag: number }>, bestEffort = false) => ({
-      strong: solveInk({ face, target: { lc: FAMILY_INK_TARGETS.strong, wcag: 4.5 }, path, dir, verify, bestEffort }),
-      base: solveInk({ face, target: { lc: FAMILY_INK_TARGETS.base, wcag: 4.5 }, path, dir, verify }),
-      weak: solveInk({ face, target: { lc: FAMILY_INK_TARGETS.weak, wcag: 4.5 }, path, dir, verify }),
+    /* 族墨三档：soft 底 7 / 4.5 / 3（WCAG）；中性最不利面同套三档。 */
+    const inkTrio = (face: string, verify: Array<{ face: string; wcag: number }>) => ({
+      strong: solveInk({ face, target: { target: FAMILY_INK_TARGETS.strong, gate: 4.5 }, path, dir, verify }),
+      base: solveInk({ face, target: { target: FAMILY_INK_TARGETS.base, gate: 4.5 }, path, dir, verify }),
+      weak: solveInk({ face, target: { target: FAMILY_INK_TARGETS.weak, gate: 3 }, path, dir, verify }),
     })
 
     return {
@@ -138,24 +150,24 @@ function deriveFamily({
         fill,
         foreground: onColor,
         soft,
-        ink: inkTrio(soft, [], true),
+        ink: inkTrio(soft, []),
         bareInk: inkTrio(worstInkFace[mode], [{ face: extremeFace[mode], wcag: 4.5 }]),
         bareLine: {
           weak: solveInk({
             face: lineAnchor[mode],
-            target: { lc: LINE_TARGETS.structure.lc, wcag: LINE_TARGETS.structure.wcag },
+            target: LINE_TARGETS.structure,
             path,
             dir,
           }),
           base: solveInk({
             face: lineAnchor[mode],
-            target: { lc: LINE_TARGETS.control.lc, wcag: LINE_TARGETS.control.wcag },
+            target: LINE_TARGETS.control,
             path,
             dir,
           }),
           strong: solveInk({
             face: lineAnchor[mode],
-            target: { lc: LINE_TARGETS.strong.lc, wcag: LINE_TARGETS.strong.wcag },
+            target: LINE_TARGETS.strong,
             path,
             dir,
           }),
@@ -194,7 +206,6 @@ export interface ColorReportRow {
   level: ReportLevel
   mode: 'light' | 'dark' | 'both'
   reason?: string
-  apca?: number
   tolerance?: number
 }
 
@@ -227,13 +238,25 @@ export interface SurfaceValues {
   }
 }
 
+export interface StateValues {
+  /** 墨材料：黑墨 / 白墨（单值，下游按底选墨时取用）。 */
+  ink: { dark: ColorValue; light: ColorValue }
+  /** 统一 alpha 阶梯：disabled / hover / selected / pressed。 */
+  amount: Record<StateStep, number>
+  /** 官方同侧载体：浅色黑墨、深色白墨。 */
+  hover: ModeValue<ColorValue>
+  selected: ModeValue<ColorValue>
+  pressed: ModeValue<ColorValue>
+  disabled: ModeValue<ColorValue>
+}
+
 export interface ColorResult {
   tree: {
     surface: SurfaceValues
     ink: Record<'primary' | 'secondary' | 'tertiary' | 'disabled', ModeValue<ColorValue>>
     line: Record<LineStep, ModeValue<ColorValue>>
     tone: Record<string, Record<string, unknown>>
-    state: Record<'hover' | 'pressed' | 'disabled' | 'selected', ModeValue<ColorValue>>
+    state: StateValues
     scrim: ColorValue
     brand: Record<string, ColorValue>
   }
@@ -280,8 +303,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   const accentTone = clamp(seed.lightness * 100, 0, 100)
   const accentHue = seed.primaryHue
 
-  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 中性轴带 tint）。 */
-  const axes = deriveRoleAxes({ accentHue, tint: seed.neutral })
+  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 官方中性轴）。 */
+  const axes = deriveRoleAxes({ accentHue, semantics: seed.semantics })
 
   const onSide = seed.onSide
   const familyWarnings: Array<{ name: string; mode: 'light' | 'dark'; reason: string }> = []
@@ -347,7 +370,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   }
 
   /* 墨：对最不利面反解；门槛在实测极值面上复核（按实际面栈取最暗 / 最亮）。 */
-  const inkPath = neutralAxisPath(seed.neutral)
+  const inkPath = neutralAxisPath()
   const ink = Object.fromEntries(
     (['primary', 'secondary', 'tertiary', 'disabled'] as const).map((level) => [
       level,
@@ -358,7 +381,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
             target: INK_TARGETS[level],
             path: inkPath,
             dir: 'dark',
-            verify: [{ face: extremeFace.light, wcag: INK_TARGETS[level].floor }],
+            verify: [{ face: extremeFace.light, wcag: INK_TARGETS[level].gate }],
           }),
         ),
         color(
@@ -367,7 +390,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
             target: INK_TARGETS[level],
             path: inkPath,
             dir: 'light',
-            verify: [{ face: extremeFace.dark, wcag: INK_TARGETS[level].floor }],
+            verify: [{ face: extremeFace.dark, wcag: INK_TARGETS[level].gate }],
           }),
         ),
       ),
@@ -435,33 +458,26 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
         role: 'semantic',
         hue,
         chromaRatio: factor ?? FAMILY_CHROMA_FACTOR,
-        anchor: { light: okL(mid - 7), dark: okL(mid + 7) },
+        anchor: { light: null, dark: null },
+        anchorLstar: { light: mid - 7, dark: mid + 7 },
         pairTarget: PAIR_FOREGROUND.semantic,
+        chromaFloor: seed.accent.chromaFloor,
         ...familyContext,
         neutralFill: null,
       }),
     )
   }
 
-  /* 状态 = 统一叠墨：固定 alpha 梯度、方向随模式，不承诺对比度（最坏态只报告）。 */
-  const stateInkHex = { light: '#000000', dark: '#FFFFFF' }
-  const state = {
-    hover: mode(
-      rgbaValue(stateInkHex.light, STATE_OVERLAY.light.hover),
-      rgbaValue(stateInkHex.dark, STATE_OVERLAY.dark.hover),
-    ),
-    pressed: mode(
-      rgbaValue(stateInkHex.light, STATE_OVERLAY.light.pressed),
-      rgbaValue(stateInkHex.dark, STATE_OVERLAY.dark.pressed),
-    ),
-    selected: mode(
-      rgbaValue(stateInkHex.light, STATE_OVERLAY.light.selected),
-      rgbaValue(stateInkHex.dark, STATE_OVERLAY.dark.selected),
-    ),
-    disabled: mode(
-      rgbaValue(stateInkHex.light, STATE_OVERLAY.light.disabled),
-      rgbaValue(stateInkHex.dark, STATE_OVERLAY.dark.disabled),
-    ),
+  /* 状态 = 材料 + 统一 alpha：官方同侧统一（浅色黑墨 / 深色白墨），下游按底选墨用 deriveState。 */
+  const stateCarrier = (step: StateStep): ModeValue<ColorValue> =>
+    mode(rgbaValue(STATE_INK.dark, STATE_ALPHA[step]), rgbaValue(STATE_INK.light, STATE_ALPHA[step]))
+  const state: StateValues = {
+    ink: { dark: rgbaValue(STATE_INK.dark, 1), light: rgbaValue(STATE_INK.light, 1) },
+    amount: { ...STATE_ALPHA },
+    hover: stateCarrier('hover'),
+    selected: stateCarrier('selected'),
+    pressed: stateCarrier('pressed'),
+    disabled: stateCarrier('disabled'),
   }
 
   /* 阴影墨：暗于两端画布；带环境色温，彩度上限 0.02（中性轴 tint 同源）。 */
@@ -510,32 +526,27 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     })
   }
 
-  /* 感知行：APCA Lc 对目标、WCAG 对双锁；复核面只要求门槛（低于门槛才 deviation）。 */
+  /* 对比行：实测对 target；低于 target 但过 gate 记 warn，低于 gate 记 deviation。 */
   const pushPerceptual = (row: {
     id: string
     token: string
     against: string
     hex: string
     bg: string
-    target: { lc: number | null; wcag: number; floor?: number }
+    target: { target: number; gate?: number }
     mode: 'light' | 'dark'
-    unreachableNote?: string
   }) => {
-    const lc = +apcaLc(row.hex, row.bg).toFixed(1)
     const ratio = +contrast(row.hex, row.bg).toFixed(2)
-    const lcOk = row.target.lc == null || lc >= row.target.lc
-    const lockOk = ratio >= row.target.wcag
-    const floor = row.target.floor ?? row.target.wcag
-    const level: ReportLevel = lcOk && lockOk ? 'pass' : ratio >= floor ? 'warn' : 'deviation'
+    const gate = row.target.gate ?? row.target.target
+    const level: ReportLevel = ratio >= row.target.target ? 'pass' : ratio >= gate ? 'warn' : 'deviation'
     report.push({
       id: row.id,
       token: row.token,
       against: row.against,
       ratio,
-      apca: lc,
-      need: floor,
-      target: row.target.lc ?? row.target.wcag,
-      floor,
+      need: gate,
+      target: row.target.target,
+      floor: gate,
       level,
       mode: row.mode,
       pair: `${row.token} @ ${row.against}`,
@@ -616,8 +627,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     for (const mode of ['light', 'dark'] as const) {
       if (!enabled.has(mode)) continue
       const f = family[mode]
-      /* 族墨三档：soft 底 90 / 75 / 60 Lc + 门槛 4.5。 */
-      for (const [key, lc] of [
+      /* 族墨三档：soft 底 7 / 4.5 / 3（WCAG）。 */
+      for (const [key, target] of [
         ['strong', FAMILY_INK_TARGETS.strong],
         ['base', FAMILY_INK_TARGETS.base],
         ['weak', FAMILY_INK_TARGETS.weak],
@@ -628,9 +639,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
           against: `tone.${name}.soft.fill`,
           hex: f.ink[key],
           bg: f.soft,
-          target: { lc, wcag: 4.5, floor: 4.5 },
+          target: { target },
           mode,
-          unreachableNote: 'soft 底上该档感知目标物理不可达，已取轴端值；门槛 4.5 复核为准',
         })
       }
       /* 配对前景：实心面按角色门槛（品牌 / 中性 4.5、语义 3.0）。 */
@@ -641,7 +651,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
         against: `tone.${name}.solid.fill`,
         hex: f.foreground,
         bg: f.fill,
-        target: { lc: null, wcag: pairTarget, floor: pairTarget },
+        target: { target: pairTarget },
         mode,
       })
       /* 填充作为图元对画布 ≥3:1。 */
@@ -651,7 +661,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
         against: 'surface.canvas',
         hex: f.fill,
         bg: mode === 'light' ? faceSet.light.canvas : faceSet.dark.canvas,
-        target: { lc: null, wcag: CONTRAST.graphic, floor: CONTRAST.graphic },
+        target: { target: CONTRAST.graphic },
         mode,
       })
     }
@@ -660,7 +670,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   /* 状态叠墨最坏态：叠墨后配对前景只报告、不承诺。 */
   for (const mode of ['light', 'dark'] as const) {
     if (!enabled.has(mode)) continue
-    const stateInk = mode === 'light' ? '#000000' : '#FFFFFF'
+    const stateInk = mode === 'light' ? STATE_INK.dark : STATE_INK.light
     const stateBases: Array<[string, string, string]> = [
       ['surface.canvas', faceSet[mode].canvas, mode === 'light' ? ink.primary.light.hex : ink.primary.dark.hex],
       ['surface.raised', faceSet[mode].raised.reading, mode === 'light' ? ink.primary.light.hex : ink.primary.dark.hex],
@@ -669,7 +679,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
           [`tone.${name}.solid.fill`, family[mode].fill, family[mode].foreground] as [string, string, string],
       ),
     ]
-    for (const [key, alpha] of Object.entries(STATE_OVERLAY[mode])) {
+    for (const [key, alpha] of Object.entries(STATE_ALPHA)) {
       for (const [baseName, base, fg] of stateBases) {
         const after = composite(stateInk, alpha, base)
         report.push({

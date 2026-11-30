@@ -137,6 +137,10 @@ describe('core 3.0 · 面阶与表面栈（极点阶梯 + 双载体）', () => {
     }
   })
 
+  it('tint 下沉到面：官方产物不带偏色，旧 seed 键报错', () => {
+    expect(() => buildCore({ color: { neutral: { tintHue: 250, tintChroma: 0.02 } } } as any)).toThrow(/退役/)
+  })
+
   it('语义表默认绑定 alpha 载体，纸面入表', () => {
     expect(DEFAULT_SEMANTICS.surface.card).toBe('color.surface.raised.alpha')
     expect(DEFAULT_SEMANTICS.surface.overlay).toBe('color.surface.float.alpha')

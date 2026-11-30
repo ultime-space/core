@@ -6,7 +6,7 @@ import { treeToCss, treeToDtcg, treeToJson } from '../src/exporters'
 import { DEFAULT_SEED, resolveSeed, seedHash } from '../src/seed'
 import { cssValue } from '../src/exporters/css'
 import { flatten } from '../src/exporters/css'
-import { isToken } from '../src/tree'
+import { color, isToken } from '../src/tree'
 
 const result = buildCore()
 
@@ -96,10 +96,10 @@ describe('core · 颜色与光影', () => {
     expect(surfaces.every((row) => row.pass)).toBe(true)
   })
 
-  it('墨分四档，线分三档，状态有四项', () => {
+  it('墨分四档，线分三档，状态带材料与四项', () => {
     expect(Object.keys(result.color.tree.ink)).toEqual(['primary', 'secondary', 'tertiary', 'disabled'])
     expect(Object.keys(result.color.tree.line)).toEqual(['structure', 'control', 'strong'])
-    expect(Object.keys(result.color.tree.state)).toEqual(['hover', 'pressed', 'selected', 'disabled'])
+    expect(Object.keys(result.color.tree.state)).toEqual(['ink', 'amount', 'hover', 'selected', 'pressed', 'disabled'])
   })
 
   it('色族矩阵按 底 × 用途 × 强度 展开，状态走统一叠墨', () => {
@@ -110,15 +110,18 @@ describe('core · 颜色与光影', () => {
     expect(Object.keys(primary.soft.ink)).toEqual(['weak', 'base', 'strong'])
     expect(Object.keys(primary.bare)).toEqual(['ink', 'line'])
     expect(Object.keys(primary.bare.line)).toEqual(['weak', 'base', 'strong'])
-    /* 状态 = 统一叠墨：固定 alpha 梯度（浅黑墨 / 深白墨），不进族矩阵。 */
-    const hover = result.color.tree.state.hover
-    expect(hover.light.hex).toBe('#000000')
-    expect(hover.light.alpha).toBeCloseTo(0.08, 3)
-    expect(hover.dark.hex).toBe('#FFFFFF')
-    expect(hover.dark.alpha).toBeCloseTo(0.06, 3)
-    expect(result.color.tree.state.pressed.light.alpha).toBeCloseTo(0.12, 3)
-    expect(result.color.tree.state.selected.dark.alpha).toBeCloseTo(0.08, 3)
-    expect(result.color.tree.state.disabled.light.alpha).toBeCloseTo(0.04, 3)
+    /* 状态 = 材料 + 统一 alpha（浅色黑墨 / 深色白墨），不进族矩阵。 */
+    const state = result.color.tree.state
+    expect(state.ink.dark.hex).toBe('#000000')
+    expect(state.ink.light.hex).toBe('#FFFFFF')
+    expect(state.amount).toEqual({ disabled: 0.035, hover: 0.065, selected: 0.095, pressed: 0.125 })
+    expect(state.hover.light.hex).toBe('#000000')
+    expect(state.hover.light.alpha).toBeCloseTo(0.065, 3)
+    expect(state.hover.dark.hex).toBe('#FFFFFF')
+    expect(state.hover.dark.alpha).toBeCloseTo(0.065, 3)
+    expect(state.pressed.light.alpha).toBeCloseTo(0.125, 3)
+    expect(state.selected.dark.alpha).toBeCloseTo(0.095, 3)
+    expect(state.disabled.light.alpha).toBeCloseTo(0.035, 3)
   })
   it('foreground 方向按模式声明，可单侧启用', () => {
     const flipped = buildCore({ color: { onSide: { light: 'dark', dark: 'light' } } })
@@ -248,7 +251,8 @@ describe('core · 合同与出口', () => {
 
   it('CSS 出口：light-dark 一条 + color-scheme 开关 + reduce 覆盖', () => {
     const css = treeToCss(result)
-    expect(css).toContain('--color-surface-canvas: light-dark(#EEEEEE, #0B0B0B);')
+    expect(css).toContain('--color-surface-canvas: light-dark(oklch(')
+    expect(treeToCss(result, { colorFormat: 'hex' })).toContain('--color-surface-canvas: light-dark(#EEEEEE, #0B0B0B);')
     expect(css).toContain('color-scheme: light dark;')
     expect(css).toContain('[data-color-mode="light"]')
     expect(css).toContain('[data-color-mode="dark"]')
@@ -282,11 +286,22 @@ describe('core · 合同与出口', () => {
   it('DTCG 出口使用嵌套 group，键里不含点', () => {
     const dtcg = treeToDtcg(result) as any
     expect(dtcg.color.surface.canvas.light.$type).toBe('color')
-    expect(dtcg.color.surface.canvas.light.$value.colorSpace).toBe('srgb')
+    expect(dtcg.color.surface.canvas.light.$value.colorSpace).toBe('oklch')
+    expect(typeof dtcg.color.surface.canvas.light.$value.l).toBe('number')
+    expect(typeof dtcg.color.surface.canvas.light.$value.c).toBe('number')
+    expect(typeof dtcg.color.surface.canvas.light.$value.h).toBe('number')
     expect(dtcg.motion.duration['1'].$value).toEqual({ value: 100, unit: 'ms' })
     expect(dtcg.space['1'].$value).toEqual({ value: 2, unit: 'px' })
     const dotted = flatten(result.tree).filter(({ path }) => path.some((part) => part.includes('.')))
     expect(dotted).toHaveLength(0)
+  })
+
+  it('oklch 出口：普通色输出 oklch，色域边缘自动回退 hex', () => {
+    const flat = flatten(result.tree)
+    const find = (path: string) => flat.find((item) => item.path.join('.') === path)!
+    expect(cssValue(find('color.scrim').path, find('color.scrim').token)).toMatch(/^oklch\(/)
+    const edge = { path: ['color', 'edge'], token: { $type: 'color' as const, $value: color('#0000F8') } }
+    expect(cssValue(edge.path, edge.token)).toBe('#0000F8')
   })
 
   it('cssValue 的单位口径固定', () => {

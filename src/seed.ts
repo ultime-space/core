@@ -1,6 +1,6 @@
 /**
  * 内核唯一的可编辑输入：seed 只记录参数，不记录派生结果——
- * 颜色锚点 / 中性偏色 / 语义族 / 墨块 alpha / 圆角基座 / 字体栈 / 光源参数 / 动效步长。
+ * 颜色锚点 / 语义族 / 墨块 alpha / 圆角基座 / 字体栈 / 光源参数 / 动效步长。
  * 档位值由 `buildCore` 派生。
  *
  * 读取顺序：项目 JSON（JSONC）→ `resolveSeed` 深合并默认值 → 派生。
@@ -21,7 +21,7 @@ export interface ContrastAllow {
 }
 
 export interface AccentSeed {
-  /** 语义色最低感知彩度 */
+  /** 品牌 / 语义族彩度下限（`chromaRatio` 的下限，0–1）。 */
   chromaFloor: number
   /** 主色与语义色最小色相距离；只报告，不旋转 */
   hueSeparation: number
@@ -41,12 +41,6 @@ export interface BlockAlpha {
   block: number
   blockLight: number
   blockStrong: number
-}
-
-/** 中性轴 tint 偏色：两侧同 hue、彩度 ≤ 0.02；null = 真中性。 */
-export interface NeutralSeed {
-  tintHue: number | null
-  tintChroma: number
 }
 
 export interface SurfaceSeed {
@@ -71,8 +65,6 @@ export interface ColorSeed {
   contrastAllow: ContrastAllow[]
   accent: AccentSeed
   semantics: Record<string, number | SemanticSeed>
-  /** 中性轴 tint 偏色参数 */
-  neutral: NeutralSeed
   surface: SurfaceSeed
 }
 
@@ -137,10 +129,9 @@ export const DEFAULT_SEED: CoreSeed = {
     },
     semantics: {
       danger: { hue: 29, mid: 52 },
-      warning: { hue: 74, mid: 64 },
+      warning: { hue: 74, mid: 64, chromaFactor: 0.95 },
       success: { hue: 142, mid: 62 },
     },
-    neutral: { tintHue: null, tintChroma: 0 },
     surface: {
       alpha: {
         light: { block: 0.08, blockLight: 0.04, blockStrong: 0.12 },
@@ -194,19 +185,12 @@ function merge<T>(base: T, patch: unknown): T {
 
 /** 退役键 → 迁移提示；写错直接报错，不静默迁移。 */
 const RETIRED_COLOR_KEYS: Record<string, string> = {
-  preset: 'color.neutral.preset 已在 3.0 退役：中性偏色改用 color.neutral.tintHue + tintChroma',
-  toneCurve: 'color.neutral.toneCurve 已在 3.0 退役：轴明度由派生函数产出',
-  fromTheme: 'color.neutral.fromTheme 已在 3.0 退役：主题彩度参与随轴模型重做',
-  temperature: 'color.neutral.temperature 已在 3.0 退役：tint 两侧同 hue，不再分模式配方',
-  stepRatio: 'color.neutral.stepRatio 已在 3.0 退役：档差模型（STEP_RATIOS）整体退役',
-  hue: 'color.neutral.hue 已在 3.0 退役：改用 tintHue',
-  chroma: 'color.neutral.chroma 已在 3.0 退役：改用 tintChroma（上限 0.02）',
   canvasLight: 'color.surface.canvasLight 已在 3.0 退役：画布由极点阶梯产出',
   canvasDark: 'color.surface.canvasDark 已在 3.0 退役：画布由极点阶梯产出',
   canvasSymmetry: 'color.surface.canvasSymmetry 已在 3.0 退役：两端对称由极点阶梯保证',
   faceContrast: 'color.surface.faceContrast 已在 3.0 退役：面阶改极点阶梯（级比 1.125）',
-  tintLight: 'color.surface.tintLight 已在 3.0 退役：中性偏色改用 color.neutral.tint*',
-  tintDark: 'color.surface.tintDark 已在 3.0 退役：中性偏色改用 color.neutral.tint*',
+  tintLight: 'color.surface.tintLight 已在 3.0 退役：偏色轴由下游 deriveNeutralAxis(tint) 派生',
+  tintDark: 'color.surface.tintDark 已在 3.0 退役：偏色轴由下游 deriveNeutralAxis(tint) 派生',
   themeMix: 'color.surface.themeMix 已在 3.0 退役：面阶不再按主题混色',
 }
 
@@ -226,12 +210,11 @@ export function resolveSeed(input: SeedInput = {}): CoreSeed {
   if (rawColor && 'solidTarget' in rawColor) {
     throw new Error('color.solidTarget 已在 3.0 退役：配对前景按角色定档（品牌 / 中性 4.5、语义 3.0）')
   }
-  const rawNeutral = rawColor?.neutral as Record<string, unknown> | undefined
-  if (rawNeutral && typeof rawNeutral === 'object') {
-    for (const key of Object.keys(rawNeutral)) {
-      const retired = RETIRED_COLOR_KEYS[key]
-      if (retired) throw new Error(retired)
-    }
+  const rawNeutral = rawColor?.neutral
+  if (rawNeutral !== undefined) {
+    throw new Error(
+      'color.neutral 已在 3.0 退役：官方中性轴不带偏色；下游用 deriveNeutralAxis(tint) 或产物 color-mix 派生',
+    )
   }
   const rawSurface = rawColor?.surface as Record<string, unknown> | undefined
   if (rawSurface && typeof rawSurface === 'object') {

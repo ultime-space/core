@@ -6,6 +6,7 @@
  * 本文件不读盘、不写盘：文件路径与落盘归 CLI。
  */
 
+import type { ColorFormat } from '../exporters'
 import { stableStringify, type SeedInput } from '../seed'
 import { validateConfig, type TokensConfig, type UltimeConfig } from './config'
 import { THEME_DEFAULTS } from './defaults'
@@ -22,6 +23,7 @@ export interface ThemeConfig {
     platforms: TokenPlatform[]
     output: string
     semantics?: SemanticsConfig
+    colorFormat?: ColorFormat
   }
   /** 省略 = 全量（含 kernel.json） */
   selection?: SelectionConfig
@@ -53,6 +55,7 @@ function derive(config: ThemeConfig): ProjectBuild {
       platforms: config.tokens.platforms,
       output: config.tokens.output,
       semantics: config.tokens.semantics,
+      colorFormat: config.tokens.colorFormat,
     },
   })
 }
@@ -96,6 +99,7 @@ export function resolveThemeConfig(input: UltimeConfig = {}, options: { seed?: S
       seed,
       platforms: tokens.platforms ?? THEME_DEFAULTS.tokens.platforms,
       output: tokens.output ?? THEME_DEFAULTS.tokens.output,
+      colorFormat: tokens.colorFormat ?? THEME_DEFAULTS.tokens.colorFormat,
       ...(tokens.semantics === undefined ? {} : { semantics: tokens.semantics }),
     },
     ...(input.selection === undefined ? {} : { selection: input.selection as SelectionConfig }),

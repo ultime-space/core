@@ -14,6 +14,7 @@
  */
 
 import type { CoreResult } from '../build'
+import { fromOklch } from '../model/color/oklch'
 import {
   isModeValue,
   isToken,
@@ -29,6 +30,9 @@ import {
 } from '../tree'
 
 const SCALABLE = new Set(['space', 'size', 'radius', 'fs'])
+
+/** 颜色出口：现代 `oklch()`（默认）或旧基线 `hex` / `rgb()` 编译目标。 */
+export type ColorFormat = 'oklch' | 'hex'
 
 export interface FlatToken {
   path: string[]
@@ -61,28 +65,56 @@ const quoteFont = (name: string): string => {
   return /[\s"']/.test(name) ? `"${name.replace(/"/g, '\\"')}"` : name
 }
 
-function cssColor(value: ColorValue): string {
+const channelDelta = (a: string, b: string): number => {
+  const [ar, ag, ab] = [0, 2, 4].map((i) => parseInt(a.replace('#', '').slice(i, i + 2), 16))
+  const [br, bg, bb] = [0, 2, 4].map((i) => parseInt(b.replace('#', '').slice(i, i + 2), 16))
+  return Math.max(Math.abs(ar - br), Math.abs(ag - bg), Math.abs(ab - bb))
+}
+
+/** oklch 文本；舍入后回读超出 1 个通道时返回 null，由调用方回退 hex。 */
+function oklchText(value: ColorValue): string | null {
+  const L = +value.l.toFixed(4)
+  const C = +value.c.toFixed(4)
+  const H = value.c < 1e-4 ? 0 : +value.h.toFixed(2)
+  if (channelDelta(value.hex, fromOklch(L * 100, C, H)) > 1) return null
+  const base = `oklch(${L.toFixed(4)} ${C.toFixed(4)} ${H.toFixed(2)}`
+  return value.alpha >= 0.999 ? `${base})` : `${base} / ${+value.alpha.toFixed(4)})`
+}
+
+function cssHex(value: ColorValue): string {
   if (value.alpha >= 0.999) return value.hex
-  const [r, g, b] = value.components.map((c) => Math.round(c * 255))
-  const alpha = +value.alpha.toFixed(4)
-  return `rgb(${r} ${g} ${b} / ${alpha})`
+  const [r, g, b] = parseHex(value.hex)
+  return `rgb(${r} ${g} ${b} / ${+value.alpha.toFixed(4)})`
+}
+
+function cssColor(value: ColorValue, format: ColorFormat): string {
+  if (format === 'oklch') {
+    const text = oklchText(value)
+    if (text) return text
+  }
+  return cssHex(value)
 }
 
 /** 阴影墨走一枚 CSS 变量；其它颜色（highlight / shade）直接烘焙。 */
-function shadowColor(value: ColorValue, inkHex?: string): string {
+function shadowColor(value: ColorValue, format: ColorFormat, inkHex?: string): string {
   if (inkHex && value.hex === inkHex && value.alpha < 0.999) {
     return `rgb(var(--shadow-color-rgb) / ${+value.alpha.toFixed(4)})`
   }
-  return cssColor(value)
+  return cssColor(value, format)
 }
 
-function cssShadow(layers: ShadowLayerValue[], inkHex?: string, darkLayers?: ShadowLayerValue[]): string {
+function cssShadow(
+  layers: ShadowLayerValue[],
+  format: ColorFormat,
+  inkHex?: string,
+  darkLayers?: ShadowLayerValue[],
+): string {
   if (!layers.length) return 'none'
   return layers
     .map((layer, index) => {
       const head = `${layer.inset ? 'inset ' : ''}${layer.offsetX.value}px ${layer.offsetY.value}px ${layer.blur.value}px ${layer.spread.value}px`
-      const light = shadowColor(layer.color, inkHex)
-      const dark = darkLayers?.[index] ? shadowColor(darkLayers[index]!.color, inkHex) : undefined
+      const light = shadowColor(layer.color, format, inkHex)
+      const dark = darkLayers?.[index] ? shadowColor(darkLayers[index]!.color, format, inkHex) : undefined
       return `${head} ${dark ? lightDark(light, dark) : light}`
     })
     .join(', ')
@@ -113,22 +145,27 @@ function cssModeValue(
   path: string[],
   token: Token,
   pair: ModeValue<ColorValue | ShadowValue>,
+  format: ColorFormat,
   inkHex?: string,
 ): string {
   if (token.$type === 'color') {
-    return lightDark(cssColor(pair.light as ColorValue), cssColor(pair.dark as ColorValue))
+    return lightDark(cssColor(pair.light as ColorValue, format), cssColor(pair.dark as ColorValue, format))
   }
   if (token.$type === 'shadow') {
     const light = pair.light as ShadowValue
     const dark = pair.dark as ShadowValue
     assertSameShadowGeometry(path, light, dark)
-    return cssShadow(light, inkHex, dark)
+    return cssShadow(light, format, inkHex, dark)
   }
   throw new Error(`--${path.join('-')}: ${token.$type} 不支持模式值`)
 }
 
 /** 单个 token 值 → CSS 文本。 */
-export function cssValue(path: string[], token: Token, { shadowInkHex }: { shadowInkHex?: string } = {}): string {
+export function cssValue(
+  path: string[],
+  token: Token,
+  { shadowInkHex, colorFormat = 'oklch' }: { shadowInkHex?: string; colorFormat?: ColorFormat } = {},
+): string {
   const value = token.$value
   switch (token.$type) {
     case 'dimension': {
@@ -142,7 +179,7 @@ export function cssValue(path: string[], token: Token, { shadowInkHex }: { shado
     case 'duration':
       return `${(value as DurationValue).value}ms`
     case 'color':
-      return cssColor(value as ColorValue)
+      return cssColor(value as ColorValue, colorFormat)
     case 'cubicBezier': {
       const points = value as number[]
       if (points.join(',') === '0,0,1,1') return 'linear'
@@ -151,7 +188,7 @@ export function cssValue(path: string[], token: Token, { shadowInkHex }: { shado
     case 'fontFamily':
       return (value as string[]).map(quoteFont).join(', ')
     case 'shadow':
-      return cssShadow(value as ShadowValue, shadowInkHex)
+      return cssShadow(value as ShadowValue, colorFormat, shadowInkHex)
     case 'string':
       return String(value)
     default:
@@ -175,7 +212,7 @@ const SECTION_TITLES: Record<string, string> = {
   motion: '动效（四轴）',
 }
 
-function header(): string {
+function header(colorFormat: ColorFormat): string {
   return `/* ============================================================================
    tokens.css — Ultime core
    ---------------------------------------------------------------------------
@@ -186,6 +223,7 @@ function header(): string {
    定位：平台无关的原料快照；语义名（gap.* / type.* / border.*）属于语义表，
         不在本文件。角色与编排归上层，core 不定义用途。
    单位：space / size / radius / fs → rem；ls → em；lh → 无单位；光影 → px。
+   颜色：${colorFormat === 'oklch' ? 'oklch()（现代基线；舍入回读超差时回退 hex）' : 'hex / rgb()（旧基线编译目标）'}。
    模式：颜色与 highlight.key / shade.key 写成 light-dark(浅, 深)；无后缀变量就是唯一取值。
    reduce：duration → 0.01ms、delay → 0s；loop 不归零，由组件显式停。
    ============================================================================ */`
@@ -199,9 +237,11 @@ function sectionFor(top: string): string {
 export interface CssOptions {
   /** 只输出某个类别（配置器预览用）；省略 = 全量。 */
   include?: string[]
+  /** 颜色编译目标：`oklch`（默认，基线支持时）或 `hex`（旧基线回退）。 */
+  colorFormat?: ColorFormat
 }
 
-export function treeToCss(result: CoreResult, { include }: CssOptions = {}): string {
+export function treeToCss(result: CoreResult, { include, colorFormat = 'oklch' }: CssOptions = {}): string {
   const flat = flatten(result.tree).filter(({ path }) => !include || include.includes(path[0]))
   const inkHex = result.color.shadowInk.hex
   const [inkR, inkG, inkB] = parseHex(inkHex)
@@ -219,9 +259,9 @@ export function treeToCss(result: CoreResult, { include }: CssOptions = {}): str
     const value = token.$value
     if (isModeValue(value) && (token.$type === 'color' || token.$type === 'shadow')) {
       const pair = value as ModeValue<ColorValue | ShadowValue>
-      rootLines.push(`  ${name}: ${cssModeValue(path, token, pair, inkHex)};`)
+      rootLines.push(`  ${name}: ${cssModeValue(path, token, pair, colorFormat, inkHex)};`)
     } else {
-      rootLines.push(`  ${name}: ${cssValue(path, token, { shadowInkHex: inkHex })};`)
+      rootLines.push(`  ${name}: ${cssValue(path, token, { shadowInkHex: inkHex, colorFormat })};`)
     }
   }
 
@@ -233,7 +273,7 @@ export function treeToCss(result: CoreResult, { include }: CssOptions = {}): str
       return `    ${name}: ${reset};`
     })
 
-  return `${header()}
+  return `${header(colorFormat)}
 
 :root {
   color-scheme: light dark;

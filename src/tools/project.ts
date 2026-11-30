@@ -6,6 +6,7 @@
  */
 
 import { buildCore, buildManifest, type CoreResult } from '../build'
+import type { ColorFormat } from '../exporters'
 import type { SeedInput } from '../seed'
 import { validateConfig, type UltimeConfig } from './config'
 import { exportSemantics, resolveSemantics, validateSemantics, type SemanticsConfig } from './semantics'
@@ -17,6 +18,7 @@ export interface ProjectConfig {
   platforms: TokenPlatform[]
   output: string
   semantics?: SemanticsConfig
+  colorFormat: ColorFormat
 }
 
 export interface PlannedArtifact extends OutputFile {
@@ -75,11 +77,17 @@ export function planProject(input: UltimeConfig, seed?: SeedInput): ProjectBuild
     platforms: tokens.platforms ?? DEFAULT_PLATFORMS,
     output: tokens.output ?? DEFAULT_DIR,
     semantics: tokens.semantics,
+    colorFormat: tokens.colorFormat ?? 'oklch',
   }
 
   const core = buildCore(inputSeed)
   const manifest = buildManifest(core)
-  const artifacts = emitTokens(core, { platforms: config.platforms, output: config.output, manifest })
+  const artifacts = emitTokens(core, {
+    platforms: config.platforms,
+    output: config.output,
+    colorFormat: config.colorFormat,
+    manifest,
+  })
   const diagnostics = contractDiagnostics(core)
 
   if (config.semantics) {
