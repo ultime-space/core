@@ -6,18 +6,18 @@
 [![node](https://img.shields.io/badge/node-%3E%3D22.18-black)](./package.json)
 
 `@ultime/core` 把少量可编辑的设计输入（seed）算成一棵 DTCG 形态的 token 树，再翻译成 CSS / JSON / DTCG。
-它不含组件、class、路由或配置界面，也不承载品牌：同一套机制可以生成不同风格。
+组件、class、路由与配置界面由上层提供；品牌通过 seed 输入，同一套机制可以生成不同风格。
 
 > **导读**：先上手看[安装](#安装) → [快速开始](#快速开始)；查接口与 CLI 看 [USAGE](./USAGE.md)；改内核先读 [`DESIGN.md`](./DESIGN.md)。
 
-## 这是什么 / 不是什么
+## 能力与归属
 
-| 是 | 不是 |
+| 负责 | 相邻能力 |
 |---|---|
-| 一份可复现的样式数据源 | 组件库 / 样式框架 |
-| seed 驱动的派生引擎与出口 | 设计工具；配置器建立在 `@ultime/core/studio` 之上 |
-| 中性工具：只给档与生成参数 | 语义表、布局、断点、目标尺寸（归上层） |
-| 可入库、可 diff、可交换的快照 | 组件状态、交互行为或业务规则 |
+| 一份可复现的样式数据源 | 组件库与样式框架由上层提供 |
+| seed 驱动的派生引擎与出口 | 配置器建立在 `@ultime/core/studio` 之上 |
+| 只给档与生成参数 | 语义表、布局、断点、目标尺寸由上层提供 |
+| 可入库、可 diff、可交换的快照 | 组件状态、交互行为与业务规则由上层提供 |
 
 ---
 
@@ -30,7 +30,7 @@ pnpm add @ultime/core
 Node.js >= 22.18。内核的 `.` / `./exporters` / `./tools` / `./seed` / `./motion` 出口是编译后的 JS，零第三方运行时依赖；
 `./studio` 出口（配置器）依赖 `@ultime/studio`，`ultime-core` bin 依赖 `@ultime/cli`；不用配置器 / CLI 时不会进入你的产物。
 
-所有出口 **ESM-only**：用 `import` / `import()` 消费，不提供 `require` 入口（CJS 脚本里写 `await import('@ultime/core')`，`require` 会抛 `ERR_PACKAGE_PATH_NOT_EXPORTED`）；类型来自 `dist/*.d.ts`，包体不含 `src/`。
+所有出口 **ESM-only**：用 `import` / `import()` 消费，不提供 `require` 入口（CJS 脚本里写 `await import('@ultime/core')`，`require` 会抛 `ERR_PACKAGE_PATH_NOT_EXPORTED`）；类型来自编译声明文件，包体不含源码。
 
 ## 快速开始
 
@@ -106,7 +106,7 @@ solveLight({ form: 'concave', depth: 3, mode: 'dark' })
 - 0.7.0 新增 `@ultime/core/studio` 选择 API；树、合同与派生值不变，快照只有 `engineVersion` 变化。
 - 0.5.0 是契约刷新：`rim` → `highlight.ambient`，`bevel.highlight/shade` → `highlight.key` / `shade.key`；seed 的 `lightTint` / `ambientTint` / `rimAlpha` / `bevel` 改为 `lightColor` / `ambientColor` / `ambientAlpha` / `key`。不提供迁移器。
 - 下游优先读 `kernel.json` 与公开出口，不依赖 `src/` 内部结构。
-- 0.x 阶段导出面仍可能调整；升级前对比两份 `kernel.json`（版本 / 计数 / 合同摘要）即可看出差异。
+- 导出面按 semver 管理；升级前对比两份 `kernel.json`（版本 / 计数 / 合同摘要）即可看出差异。
 
 ---
 
@@ -134,7 +134,7 @@ pnpm build:tokens -- --seed path/to/theme.json
 ## 给 AI 与其他工具
 
 - 机器入口是 `kernel.json` 与 `ultime-core schema --json`；不要让 agent 从 Markdown 里抄数值。
-- 完整设计规范（取值理由、对比度与配对判据）不随包分发：安装 [`@ultime/designcraft`](https://www.npmjs.com/package/@ultime/designcraft) skill（`npx skills add ultime-space/skills --skill designcraft`）阅读。
+- 完整设计规范（取值理由、对比度与配对判据）不随包分发：由独立的设计规范 skill 提供，安装方式见项目入口。
 - 包内 AI 入口是 [`llms.txt`](./llms.txt)（路由）与 [`SKILLS.md`](./SKILLS.md)（能力表）；`AGENTS.md` / `rules/` 只在仓库内维护。
 
 ---

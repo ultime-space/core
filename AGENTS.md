@@ -1,7 +1,7 @@
 # AGENTS.md — @ultime/core
 
 > 给在本仓库工作的 AI 与协作者：入口、可写 / 只读、红线与验收。
-> 适用版本：2.0.x
+> 适用版本：3.0.0（未发布）
 
 ## 先读
 
@@ -15,6 +15,7 @@
 8. [`src/tools/selection.ts`](./src/tools/selection.ts) — 选择模型：类别 / 档位过滤与定制产物。
 9. [`src/tools/derivation.ts`](./src/tools/derivation.ts) — 自定义派生：只调参数化引擎函数。
 10. [`scripts/check-model.ts`](./scripts/check-model.ts) — 结构与依赖方向守卫。
+11. [`rules/04-release.md`](./rules/04-release.md) — 发布前内容边界、版本、产物与检查清单。
 
 ## 可写 / 只读
 
@@ -46,6 +47,9 @@
 - **不引第三方运行时依赖**：`@ultime/studio` 仅在 `src/studio/**` 使用。
 - **不放宽守卫**：不为让检查通过而改守卫或跳过；守卫缺口按缺陷登记。
 - **文档不抄数值**：数值从 `ultime-core schema --json` 或 `kernel.json` 查，不从 Markdown 抄。
+- **内容边界**：先按本包定位与受众审内容；发布物不含内部路径 / 内部包名 / 路线图 / 未发布内容 / 其它产品名。
+- **只写做什么**：README / DESIGN / features / usage 只写负责范围与归属，不写「不做」清单；没写即不做。
+- **代码优先自描述**：注释只补充非显然原因、约束与平台差异，不写流程、日期、内部路径或变更日志。
 
 ## 验证
 
