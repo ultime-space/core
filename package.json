@@ -105,14 +105,14 @@
     "prepare": "vp config --no-agent"
   },
   "dependencies": {
-    "@ultime/cli": "^0.5.3",
-    "@ultime/studio": "^0.5.0"
+    "@ultime/cli": "^0.6.0",
+    "@ultime/studio": "^0.6.0"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
     "@size-limit/preset-small-lib": "^14.3.0",
     "@types/node": "^22.20.5",
-    "@ultime/checks": "^0.6.3",
+    "@ultime/checks": "^0.8.0",
     "publint": "^0.3.25",
     "size-limit": "^14.3.0",
     "typescript": "^5.9.3",
