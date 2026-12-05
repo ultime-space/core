@@ -32,6 +32,9 @@ jobs:
       - run: pnpm build
         if: matrix.node == 24
 
+      - run: pnpm release:check
+        if: matrix.node == 24
+
       - run: pnpm size
         if: matrix.node == 24
 

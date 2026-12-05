@@ -27,7 +27,7 @@ describe('core 1.0 · manifest tiers', () => {
   })
 
   it('manifest 只保留 schemaVersion，不再有 engineVersion', () => {
-    expect(manifest.schemaVersion).toBe('8.0.0')
+    expect(manifest.schemaVersion).toBe('9.0.0')
     expect(manifest).not.toHaveProperty('engineVersion')
   })
 })

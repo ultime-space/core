@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.1.0 - 2026-12-05
+
+颜色模型补缺：默认色值重新基线化，产物槽位与公开 API 结构不变；配置不需要迁移。
+
+### Added
+
+- 新增 `kernel.json.color.audit`：summary / coverage / issues，覆盖对比度、CAM16 色相、色域与轴 / 族彩度差；pass 明细不落盘。
+- 新增 CAM16 / CAM16-UCS 内部度量与运行时色相校正；`hue-separation` 的 `ratio` 改为校正后 CAM16 H 差值。
+- `ColorFormat` 新增 `rgb` / `hsl`，作用于 CSS 出口；studio 增加 `colorFormat` 字段；`hex` 格式的 alpha 用 `#RRGGBBAA`。
+
+### Changed
+
+- 轴、族、tint 共用 CIE L* 彩度包络；`chromaFloor` 在包络之后生效。
+- accent 轴始终按 `AXIS_CHROMA_FACTOR` 校正；`primary` 族在 `chromaRatio = 0` 时保持中性；语义族按 `mid / chromaFactor` 校正。
+- 色相校正触发阈值改为 1°（与验收阈值一致）：超过 1° 的可达色差会被校正，不再放行 1–2° 区间。
+- 色相校正按原约束复解 tone：轴保持 `AXIS_L`，族 fill / 墨线保持对比目标；`soft.fill` 由 `solid.fill` 合成，只审计不单独校正。
+- 色族与中性轴复用已解出的色域上限，去掉重复的 `chromaMax` 求解；产物逐字节不变。
+- 默认 seed 的四项审计 summary 均为 0 deviation；contrast 保留 1 条已登记 warn，hue 的 warn 为 `accent.2` 的 8-bit 量化不可达与 `soft.fill` 派生值，chroma 的 warn 为 ≤0.01 的微量差。
+- CSS 默认仍为 `oklch()`；JSON 保持 hex，DTCG 保持 OKLCH 分量。
+
+### Schema
+
+- `schemaVersion` 从 `8.0.0` 升到 `9.0.0`：新增 `color.audit`，`hue-separation.ratio` 语义改为 CAM16 H。
+
 ## 3.0.0 - 2026-11-30
 
 颜色模型级重建：seed、token 树与产物写法均有破坏性变化；从 2.0.x 升级需按[迁移指南](./MIGRATION.md)操作。

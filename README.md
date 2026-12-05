@@ -86,6 +86,9 @@ solveLight({ form: 'concave', depth: 3, mode: 'dark' })
 
 ## 版本与兼容
 
+- 3.1.0：颜色模型补缺——CAM16 运行时色相校正（轴 / 族按锚点 H 校正并复解 L* 或对比目标）、
+  CIE L* 彩度包络统一轴 / 族 / tint、`kernel.json.color.audit`（summary / coverage / issues）与
+  `ColorFormat` 的 `rgb` / `hsl`；默认色值重新基线化，槽位与 API 结构不变。迁移见 [MIGRATION.md](./MIGRATION.md)。
 - 3.0.0：模型级重建——面阶改极点阶梯（画布 / 平台面两级，级比 1.125，面 = 合成读数 + 双载体）；
   新增色轴模型（五角色 10 档派生进 `color.axis`）；文字墨 / 线沿中性轴反解；色族矩阵按角色重造
   （配对前景 / 柔和两件套 / 族墨三档）。收口：对比度收敛为 WCAG-only（删除 APCA 与 `apca-w3` 依赖）；

@@ -253,6 +253,9 @@ describe('core · 合同与出口', () => {
     const css = treeToCss(result)
     expect(css).toContain('--color-surface-canvas: light-dark(oklch(')
     expect(treeToCss(result, { colorFormat: 'hex' })).toContain('--color-surface-canvas: light-dark(#EEEEEE, #0B0B0B);')
+    expect(treeToCss(result, { colorFormat: 'hex' })).toContain(
+      '--color-surface-raised-alpha: light-dark(#FFFFFFC3, #FFFFFF0F);',
+    )
     expect(css).toContain('color-scheme: light dark;')
     expect(css).toContain('[data-color-mode="light"]')
     expect(css).toContain('[data-color-mode="dark"]')
@@ -280,6 +283,10 @@ describe('core · 合同与出口', () => {
     expect(json.tokens.color.surface.canvas).toEqual({
       light: expect.stringMatching(/^#[0-9A-F]{6}$/),
       dark: expect.stringMatching(/^#[0-9A-F]{6}$/),
+    })
+    expect(json.tokens.color.surface.raised.alpha).toEqual({
+      light: 'rgb(255 255 255 / 0.7647)',
+      dark: 'rgb(255 255 255 / 0.0574)',
     })
   })
 

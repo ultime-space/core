@@ -9,7 +9,7 @@
 import { DEFAULT_SEED, type ColorSeed } from '../../seed'
 import { POLE_DARK_LSTAR } from './face'
 import { clamp, lstar } from './math'
-import { chromaEnvelope, chromaMax, fromOklch, oklchToHex } from './oklch'
+import { chromaMax, oklchToHex } from './oklch'
 
 /** 角色轴明度曲线（CIE L*）：浅侧小步、深侧大步，深端不压到近黑。 */
 export const AXIS_L = [96, 91.5, 87, 82.5, 74.5, 66.5, 58.5, 47.5, 36.5, 26] as const
@@ -21,6 +21,49 @@ export const TINT_CHROMA_MAX = 0.02
 
 /** 角色彩度系数：彩度 = 色域上限 × 系数，深端不发黑优先。 */
 export const AXIS_CHROMA_FACTOR = 0.8
+
+/**
+ * 彩度包络：输入 CIE L*，控制点由 3.0 的 10 档曲线搬到 L* 上。
+ * 浅端 0.45、中段 0.95、深端 0.825；L* ≤ 26 保持深端值，避免深档发黑。
+ * 轴、族、tint 共用这一份，输入是 CIE L*。
+ */
+const ENVELOPE_POINTS = [
+  [96, 0.45],
+  [91.5, 0.5611111111111111],
+  [87, 0.6722222222222223],
+  [82.5, 0.7833333333333333],
+  [74.5, 0.8944444444444445],
+  [66.5, 0.95],
+  [58.5, 0.95],
+  [47.5, 0.95],
+  [36.5, 0.8944444444444445],
+  [26, 0.825],
+] as const
+
+export function chromaEnvelope(lstarValue: number): number {
+  const value = clamp(lstarValue, 0, 100)
+  if (value >= ENVELOPE_POINTS[0][0]) return ENVELOPE_POINTS[0][1]
+  if (value <= ENVELOPE_POINTS[ENVELOPE_POINTS.length - 1][0]) {
+    return ENVELOPE_POINTS[ENVELOPE_POINTS.length - 1][1]
+  }
+  for (let index = 0; index < ENVELOPE_POINTS.length - 1; index++) {
+    const [topL, topValue] = ENVELOPE_POINTS[index]
+    const [bottomL, bottomValue] = ENVELOPE_POINTS[index + 1]
+    if (value <= topL && value >= bottomL) {
+      const t = (topL - value) / (topL - bottomL)
+      return topValue + (bottomValue - topValue) * t
+    }
+  }
+  return ENVELOPE_POINTS[ENVELOPE_POINTS.length - 1][1]
+}
+
+/** 包络后的彩度比例：floor 在包络之后生效，neutral / C=0 由调用方跳过。 */
+export function chromaRatioAt(lstarValue: number, factor: number, floor = 0): number {
+  return clamp(Math.max(factor * chromaEnvelope(lstarValue), floor), 0, 1)
+}
+
+/** OKLCH tone → 中性 CIE L* 近似；只用于 solve 扫描时取包络输入。 */
+export const toneLstar = (tone: number): number => tone * 1.16 - 16
 
 /** CIE L* → OKLab tone（0–100）；对中性色精确。 */
 export const okL = (lstar: number): number => ((lstar + 16) / 116) * 100
@@ -54,8 +97,8 @@ function semanticHue(semantics: ColorSeed['semantics'], name: 'danger' | 'warnin
 
 /** 一条角色轴：明度按 AXIS_L 曲线（实际 CIE L*），彩度 = 色域上限 × 系数 × 包络。 */
 export function deriveAxis({ hue, chromaFactor }: { hue: number; chromaFactor: number }): string[] {
-  return AXIS_L.map((target, i) => {
-    const ratio = chromaFactor * chromaEnvelope(i / (AXIS_STEPS - 1))
+  return AXIS_L.map((target) => {
+    const ratio = chromaRatioAt(target, chromaFactor)
     const tone = toneForLstar(target, hue, ratio)
     const max = chromaMax(tone, hue)
     return oklchToHex(tone, Math.min(ratio * max, max), hue)
@@ -72,8 +115,8 @@ export function deriveNeutralAxis(tint: { tintHue?: number | null; tintChroma?: 
     const t = i / (AXIS_STEPS - 1)
     const target = top - (top - bottom) * t
     const tone = okL(target)
-    const c = chroma > 0 ? Math.min(chroma * chromaEnvelope(t), chromaMax(tone, hue)) : 0
-    return fromOklch(tone, c, hue)
+    const c = chroma > 0 ? Math.min(chroma * chromaEnvelope(target), chromaMax(tone, hue)) : 0
+    return oklchToHex(tone, c, hue)
   })
 }
 

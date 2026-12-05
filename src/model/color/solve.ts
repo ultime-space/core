@@ -85,6 +85,7 @@ export const solveLine = solveInk
 export function solveFill({
   hue,
   chromaRatio,
+  chromaAt,
   onSide,
   onColor,
   target,
@@ -93,6 +94,8 @@ export function solveFill({
 }: {
   hue: number
   chromaRatio: number
+  /** 按 tone 取包络后的比例；省略时用固定 chromaRatio。 */
+  chromaAt?: (tone: number) => number
   onSide: 'light' | 'dark'
   onColor: string
   target: number
@@ -103,8 +106,9 @@ export function solveFill({
   const dir = light ? -1 : 1
   const start = light ? 100 : 0
   const at = (tone: number): string => {
+    const ratio = clamp(chromaAt ? chromaAt(tone) : chromaRatio, 0, 1)
     const max = chromaMax(tone, hue)
-    return oklchToHex(tone, Math.min(chromaRatio * max, max), hue)
+    return oklchToHex(tone, Math.min(ratio * max, max), hue)
   }
   /* 同一个 tone 的换算结果在约束复核与最终返回里会用到多次，只算一次。 */
   const feasible = (hex: string): boolean =>

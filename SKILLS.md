@@ -1,8 +1,8 @@
 # @ultime/core · 可调用能力
 
 > 定位：AI 可调用的入口、产物与错误语义。字段清单以 `ultime-core schema --json` 为准，本文件不手抄。
-> 适用版本：3.0.x
-> 同步基线：3.0.0（手写；导出面或 schema 变化时同批更新）
+> 适用版本：3.1.x
+> 同步基线：3.1.0（手写；导出面或 schema 变化时同批更新）
 
 ---
 
@@ -19,12 +19,13 @@
 | `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString` | 纯函数；零 IO / DOM / Node；可在构建脚本与浏览器使用 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius` | 纯函数；零 IO / DOM / Node |
 
-## 3.0 模型要点
+## 3.1 模型要点
 
 - **面阶**：画布 / 平台面两级，级比 1.125、极点 `#FBFBFB` / `#0B0B0B`；浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）；纸面独立。树里 `surface.raised` / `float` / `inset` 是 `alpha`（默认载体）+ `solid`（合成读数）+ `base`（声明底引用）三件。
 - **色轴**：`color.axis.<accent|default|success|warning|danger>.<1..10>` 全量预生成；官方中性轴不带偏色，下游需要偏色时调用 `deriveNeutralAxis({ tintHue, tintChroma })`（≤0.02）或对产物用 `color-mix`。
 - **WCAG 解算**：文字墨 / 线 = 中性轴上实色（`solveInk` / `solveLine` ceiling 反解）；target 是设计目标、gate 是最低门槛；墨对最不利面（浅 = 画布 / 深 = 盖纸面浮层），线锚定平台面；描边三档 `line.structure / control / strong`。
 - **色族矩阵**：`tone.<族> = solid { fill, foreground } / soft { fill, ink } / bare { ink, line }`；配对前景品牌 / 中性 4.5、语义 3.0；柔和底 = 主色 15% 叠平台面；状态 = 材料（`state.ink` / `state.amount`）+ 官方同侧四态（浅色黑墨 / 深色白墨），下游按底选墨用 `deriveState`（不进族矩阵，不承诺对比度）。
+- **颜色审计**：`kernel.json.color.audit` 输出 summary / coverage / issues；`color.report` 行形状不变，`SCHEMA_VERSION` 为 9.0.0。CSS 出口 `colorFormat` 支持 `oklch` / `hex` / `rgb` / `hsl`；JSON 保持 hex，DTCG 保持 OKLCH 分量。
 
 ## 派生入口
 

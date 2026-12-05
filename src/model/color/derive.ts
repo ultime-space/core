@@ -6,9 +6,21 @@
 
 import type { ColorSeed } from '../../seed'
 import { color, mode, type ColorValue, type ModeValue } from '../../tree'
-import { CONTRAST, clamp, composite, contrast, relLum } from './math'
-import { chromaMax, fromOklch, toOklch } from './oklch'
-import { AXIS_CHROMA_FACTOR, AXIS_L, deriveRoleAxes, okL, toneForLstar, type AxisRole } from './axis'
+import { cam16DeltaE, cam16FromHex, cam16Ucs, hueDelta } from './cam16'
+import { solveHue } from './correct'
+import { CONTRAST, clamp, composite, contrast, lstar, relLum } from './math'
+import { chromaMax, fromOklch, oklchToHex, toOklch } from './oklch'
+import {
+  AXIS_CHROMA_FACTOR,
+  AXIS_L,
+  chromaEnvelope,
+  chromaRatioAt,
+  deriveRoleAxes,
+  okL,
+  toneForLstar,
+  toneLstar,
+  type AxisRole,
+} from './axis'
 import { FACE_LEVEL_RATIO, FACE_RATIO_BAND, deriveFaces, POLE_DARK_LSTAR, type FaceCarrier, type FaceSet } from './face'
 import { neutralAxisPath, solveFill, solveInk, type AxisPath } from './solve'
 import {
@@ -18,12 +30,41 @@ import {
   PAIR_FOREGROUND,
   STATE_ALPHA,
   STATE_INK,
+  type ContrastTarget,
   type LineStep,
   type StateStep,
 } from './targets'
 function toneColor(tone: number, hue: number, chromaRatio: number): string {
   const max = chromaMax(tone, hue)
-  return fromOklch(tone, Math.min(chromaRatio * max, max), hue)
+  return oklchToHex(tone, Math.min(chromaRatio * max, max), hue)
+}
+
+/** 族锚点的 CAM16 色相角；锚点本身按 OKLCH 计算后再量。 */
+function anchorHue(hue: number, chromaRatio: number, tone: number): number {
+  const max = chromaMax(tone, hue)
+  return cam16FromHex(oklchToHex(tone, Math.min(chromaRatio * max, max), hue)).h
+}
+
+/** 轴逐档校正：保每档的目标 CIE L*，只改 OKLCH H。 */
+function correctAxis(hexes: string[], targetH: number | null, factor: number): string[] {
+  if (targetH == null) return hexes
+  return hexes.map((hex, index) => {
+    const start = toOklch(hex)
+    if (start.chroma < 1e-4) return hex
+    const result = solveHue({
+      targetH,
+      startHue: start.hue,
+      originalHex: hex,
+      atHue: (hue) => {
+        const lstar = AXIS_L[index]
+        const ratio = chromaRatioAt(lstar, factor)
+        const tone = toneForLstar(lstar, hue, ratio)
+        const max = chromaMax(tone, hue)
+        return { hex: oklchToHex(tone, Math.min(ratio * max, max), hue) }
+      },
+    })
+    return result.hex
+  })
 }
 
 /**
@@ -60,11 +101,11 @@ export interface Family {
 const FAMILY_CHROMA_FACTOR = AXIS_CHROMA_FACTOR
 
 /** 族求解路径：色相 / 彩度系数与轴同源；域延到黑极（族墨 90 Lc 在 soft 底可能低于角色轴下端）。 */
-function familyAxisPath(hue: number, chromaRatio: number): AxisPath {
+function familyAxisPath(hue: number, chromaFactor: number, chromaFloor: number): AxisPath {
   return {
     top: AXIS_L[0],
     bottom: POLE_DARK_LSTAR,
-    at: (lstar) => toneColor(okL(clamp(lstar, 0, 100)), hue, chromaRatio),
+    at: (lstar) => toneColor(okL(clamp(lstar, 0, 100)), hue, chromaRatioAt(lstar, chromaFactor, chromaFloor)),
   }
 }
 
@@ -84,6 +125,8 @@ function deriveFamily({
   lineAnchor,
   neutralFill,
   chromaFloor = 0,
+  targetH = null,
+  onHue,
 }: {
   name: string
   role: 'brand' | 'neutral' | 'semantic'
@@ -103,44 +146,123 @@ function deriveFamily({
   /** 中性族：实心填充 = 中性轴墨值。 */
   neutralFill: { light: string; dark: string } | null
   chromaFloor?: number
+  /** 族锚点的 CAM16 H；null = 中性 / 不校正（primary 的 chromaRatio = 0）。 */
+  targetH?: number | null
+  /** 色相审计收集器；只收校正范围内的值。 */
+  onHue?: (entry: HueAuditEntry) => void
 }): { family: Family; solved: { light: boolean; dark: boolean } } {
-  const ratio = role === 'neutral' ? 0 : clamp(Math.max(chromaRatio, chromaFloor), 0, 1)
-  const path = familyAxisPath(hue, ratio)
+  const baseFactor = role === 'neutral' ? 0 : clamp(chromaRatio, 0, 1)
+  const floor = role === 'neutral' ? 0 : clamp(chromaFloor, 0, 1)
   const perMode = (mode: 'light' | 'dark'): { mode: FamilyMode; solved: boolean } => {
     const side = onSide[mode]
     const onColor = onColors[side]
     const set = faces[mode]
     const platform = set.raised.reading
     const dir = mode === 'light' ? ('dark' as const) : ('light' as const)
-    const preferredTone = anchorLstar?.[mode] != null ? toneForLstar(anchorLstar[mode]!, hue, ratio) : anchor[mode]
 
-    /* 实心填充：配对前景目标反解 + 图元 3:1（对画布）。 */
-    let fill: string
-    let solved = true
-    if (role === 'neutral' && neutralFill) {
-      fill = neutralFill[mode]
-    } else {
-      const result = solveFill({
-        hue,
-        chromaRatio: ratio,
+    /* 实心填充：配对前景目标反解 + 图元 3:1（对画布）；有 CAM16 目标时按 H 复解。 */
+    const fillAt = (candidateHue: number) => {
+      const preferredTone =
+        anchorLstar?.[mode] != null
+          ? toneForLstar(anchorLstar[mode]!, candidateHue, chromaRatioAt(anchorLstar[mode]!, baseFactor, floor))
+          : anchor[mode]
+      return solveFill({
+        hue: candidateHue,
+        chromaRatio: baseFactor,
+        chromaAt: (tone) => chromaRatioAt(toneLstar(tone), baseFactor, floor),
         onSide: side,
         onColor,
         target: pairTarget,
         preferredTone,
         verify: [{ face: set.canvas, wcag: CONTRAST.graphic }],
       })
+    }
+
+    let fill: string
+    let solved = true
+    if (role === 'neutral' && neutralFill) {
+      fill = neutralFill[mode]
+    } else if (targetH != null) {
+      const baseFill = fillAt(hue)
+      const result = solveHue({
+        targetH,
+        startHue: hue,
+        originalHex: baseFill.hex,
+        atHue: (candidateHue) => ({ hex: fillAt(candidateHue).hex }),
+      })
+      fill = result.hex
+      solved = result.hex === baseFill.hex ? baseFill.solved : fillAt(result.hue).solved
+      onHue?.({
+        token: `color.tone.${name}.solid.fill`,
+        mode,
+        targetH,
+        beforeHex: baseFill.hex,
+        afterHex: fill,
+        corrected: result.corrected,
+        skipped: result.skipped,
+      })
+    } else {
+      const result = fillAt(hue)
       fill = result.hex
       solved = result.solved
     }
 
     /* 柔和底 = 主色 15% 叠平台面（实色合成）。 */
     const soft = composite(fill, 0.15, platform)
+    if (targetH != null) {
+      onHue?.({
+        token: `color.tone.${name}.soft.fill`,
+        mode,
+        targetH,
+        beforeHex: soft,
+        afterHex: soft,
+        corrected: false,
+        skipped: false,
+        reason: '由 solid.fill 合成，不单独校正',
+      })
+    }
+
+    const inkAt = (
+      candidateHue: number,
+      face: string,
+      target: ContrastTarget,
+      verify: Array<{ face: string; wcag: number }>,
+      bestEffort: boolean,
+    ): string => {
+      const path = familyAxisPath(candidateHue, baseFactor, floor)
+      return solveInk({ face, target, path, dir, verify, bestEffort })
+    }
+    const solveInkValue = (
+      token: string,
+      face: string,
+      target: ContrastTarget,
+      verify: Array<{ face: string; wcag: number }>,
+    ): string => {
+      const base = inkAt(hue, face, target, verify, false)
+      if (targetH == null) return base
+      const result = solveHue({
+        targetH,
+        startHue: hue,
+        originalHex: base,
+        atHue: (candidateHue) => ({ hex: inkAt(candidateHue, face, target, verify, true) }),
+      })
+      onHue?.({
+        token: `color.tone.${name}.${token}`,
+        mode,
+        targetH,
+        beforeHex: base,
+        afterHex: result.hex,
+        corrected: result.corrected,
+        skipped: result.skipped,
+      })
+      return result.hex
+    }
 
     /* 族墨三档：soft 底 7 / 4.5 / 3（WCAG）；中性最不利面同套三档。 */
-    const inkTrio = (face: string, verify: Array<{ face: string; wcag: number }>) => ({
-      strong: solveInk({ face, target: { target: FAMILY_INK_TARGETS.strong, gate: 4.5 }, path, dir, verify }),
-      base: solveInk({ face, target: { target: FAMILY_INK_TARGETS.base, gate: 4.5 }, path, dir, verify }),
-      weak: solveInk({ face, target: { target: FAMILY_INK_TARGETS.weak, gate: 3 }, path, dir, verify }),
+    const inkTrio = (face: string, verify: Array<{ face: string; wcag: number }>, prefix: string) => ({
+      strong: solveInkValue(`${prefix}.strong`, face, { target: FAMILY_INK_TARGETS.strong, gate: 4.5 }, verify),
+      base: solveInkValue(`${prefix}.base`, face, { target: FAMILY_INK_TARGETS.base, gate: 4.5 }, verify),
+      weak: solveInkValue(`${prefix}.weak`, face, { target: FAMILY_INK_TARGETS.weak, gate: 3 }, verify),
     })
 
     return {
@@ -150,27 +272,12 @@ function deriveFamily({
         fill,
         foreground: onColor,
         soft,
-        ink: inkTrio(soft, []),
-        bareInk: inkTrio(worstInkFace[mode], [{ face: extremeFace[mode], wcag: 4.5 }]),
+        ink: inkTrio(soft, [], 'soft.ink'),
+        bareInk: inkTrio(worstInkFace[mode], [{ face: extremeFace[mode], wcag: 4.5 }], 'bare.ink'),
         bareLine: {
-          weak: solveInk({
-            face: lineAnchor[mode],
-            target: LINE_TARGETS.structure,
-            path,
-            dir,
-          }),
-          base: solveInk({
-            face: lineAnchor[mode],
-            target: LINE_TARGETS.control,
-            path,
-            dir,
-          }),
-          strong: solveInk({
-            face: lineAnchor[mode],
-            target: LINE_TARGETS.strong,
-            path,
-            dir,
-          }),
+          weak: solveInkValue('bare.line.weak', lineAnchor[mode], LINE_TARGETS.structure, []),
+          base: solveInkValue('bare.line.base', lineAnchor[mode], LINE_TARGETS.control, []),
+          strong: solveInkValue('bare.line.strong', lineAnchor[mode], LINE_TARGETS.strong, []),
         },
       },
     }
@@ -178,7 +285,7 @@ function deriveFamily({
   const light = perMode('light')
   const dark = perMode('dark')
   return {
-    family: { name, light: light.mode, dark: dark.mode, meta: { hue, chromaRatio: ratio } },
+    family: { name, light: light.mode, dark: dark.mode, meta: { hue, chromaRatio: baseFactor } },
     solved: { light: light.solved, dark: dark.solved },
   }
 }
@@ -250,6 +357,74 @@ export interface StateValues {
   disabled: ModeValue<ColorValue>
 }
 
+export type AuditMetric = 'contrast' | 'hue' | 'gamut' | 'chroma'
+
+export interface AuditLevelCount {
+  pass: number
+  warn: number
+  deviation: number
+}
+
+export interface AuditCoverage {
+  expected: number
+  actual: number
+  missing: number
+}
+
+export interface HueAuditIssue {
+  code?: string
+  token: string
+  mode: 'light' | 'dark' | 'both'
+  targetH: number
+  actualH: number
+  deltaH: number
+  deltaE: number
+  corrected: boolean
+  reason?: string
+}
+
+export interface GamutAuditIssue {
+  code?: string
+  token: string
+  mode: 'light' | 'dark' | 'both'
+  requested: { tone: number; chroma: number; hue: number }
+  mapped: string
+  deltaE: number
+}
+
+export interface ChromaAuditIssue {
+  token: string
+  family: string
+  mode: 'light' | 'dark'
+  tone: number
+  axisC: number
+  familyC: number
+  delta: number
+  reason?: string
+}
+
+export interface ColorAudit {
+  summary: Record<AuditMetric, AuditLevelCount>
+  coverage: Record<AuditMetric, AuditCoverage>
+  issues: {
+    hue: HueAuditIssue[]
+    gamut: GamutAuditIssue[]
+    chroma: ChromaAuditIssue[]
+    contrast: ColorReportRow[]
+  }
+}
+
+interface HueAuditEntry {
+  token: string
+  mode: 'light' | 'dark' | 'both'
+  targetH: number
+  beforeHex: string
+  afterHex: string
+  corrected: boolean
+  skipped: boolean
+  reason?: string
+}
+
 export interface ColorResult {
   tree: {
     surface: SurfaceValues
@@ -268,6 +443,7 @@ export interface ColorResult {
   shadowInk: { hex: string; tone: number; chroma: number; hue: number }
   onSide: { light: 'light' | 'dark'; dark: 'light' | 'dark' }
   report: ColorReportRow[]
+  audit: ColorAudit
 }
 
 const rgbaValue = (hex: string, alpha: number): ColorValue => color(hex, alpha)
@@ -292,6 +468,145 @@ function familyMatrix(family: Family) {
   }
 }
 
+function buildAudit({
+  seed,
+  families,
+  report,
+  hueEntries,
+  gamutValues,
+}: {
+  seed: ColorSeed
+  families: Record<string, Family>
+  report: ColorReportRow[]
+  hueEntries: HueAuditEntry[]
+  gamutValues: Array<{ token: string; mode: 'light' | 'dark' | 'both'; hex: string }>
+}): ColorAudit {
+  const hueIssues: HueAuditIssue[] = []
+  let huePass = 0
+  let hueWarn = 0
+  let hueDeviation = 0
+  let hueActual = 0
+  for (const entry of hueEntries) {
+    const before = cam16FromHex(entry.beforeHex)
+    const after = cam16FromHex(entry.afterHex)
+    if (after.C < 8) continue
+    hueActual++
+    const deltaH = hueDelta(after.h, entry.targetH)
+    const deltaE = cam16DeltaE(cam16Ucs(before), cam16Ucs(after))
+    if (deltaH <= 1 + 1e-6) {
+      huePass++
+      continue
+    }
+    if (deltaH <= 2 + 1e-6 || entry.reason) hueWarn++
+    else hueDeviation++
+    hueIssues.push({
+      code: deltaH > 2 && !entry.reason ? 'color.hue-unreachable' : undefined,
+      token: entry.token,
+      mode: entry.mode,
+      targetH: +entry.targetH.toFixed(2),
+      actualH: +after.h.toFixed(2),
+      deltaH: +deltaH.toFixed(2),
+      deltaE: +deltaE.toFixed(3),
+      corrected: entry.corrected,
+      reason: entry.reason,
+    })
+  }
+  hueIssues.sort((a, b) => a.token.localeCompare(b.token) || a.mode.localeCompare(b.mode))
+
+  const chromaIssues: ChromaAuditIssue[] = []
+  let chromaPass = 0
+  let chromaWarn = 0
+  let chromaExpected = 0
+  for (const family of Object.values(families)) {
+    if (family.meta.chromaRatio <= 0) continue
+    for (const mode of ['light', 'dark'] as const) {
+      const values: Array<[string, string]> = [
+        ['solid.fill', family[mode].fill],
+        ...Object.entries(family[mode].ink).map(([key, value]) => [`soft.ink.${key}`, value] as [string, string]),
+        ...Object.entries(family[mode].bareInk).map(([key, value]) => [`bare.ink.${key}`, value] as [string, string]),
+        ...Object.entries(family[mode].bareLine).map(([key, value]) => [`bare.line.${key}`, value] as [string, string]),
+      ]
+      for (const [slot, hex] of values) {
+        chromaExpected++
+        const ok = toOklch(hex)
+        const tone = lstar(hex)
+        const max = chromaMax(ok.tone, ok.hue)
+        const factor = family.meta.chromaRatio
+        const floor = seed.accent.chromaFloor
+        const axisC = chromaRatioAt(tone, factor, floor) * max
+        const delta = ok.chroma - axisC
+        const tolerance = Math.max(0.005, 0.02 * max)
+        if (Math.abs(delta) <= tolerance) {
+          chromaPass++
+          continue
+        }
+        chromaWarn++
+        chromaIssues.push({
+          token: `color.tone.${family.name}.${slot}`,
+          family: family.name,
+          mode,
+          tone: +tone.toFixed(2),
+          axisC: +axisC.toFixed(4),
+          familyC: +ok.chroma.toFixed(4),
+          delta: +delta.toFixed(4),
+          reason: factor * chromaEnvelope(tone) < floor ? 'chromaFloor 生效' : undefined,
+        })
+      }
+    }
+  }
+  chromaIssues.sort((a, b) => a.family.localeCompare(b.family) || a.tone - b.tone || a.mode.localeCompare(b.mode))
+
+  const gamutIssues: GamutAuditIssue[] = []
+  let gamutPass = 0
+  let gamutWarn = 0
+  for (const item of gamutValues) {
+    const ok = toOklch(item.hex)
+    const max = chromaMax(ok.tone, ok.hue)
+    if (ok.chroma <= max + 1e-6) {
+      gamutPass++
+      continue
+    }
+    gamutWarn++
+    gamutIssues.push({
+      code: 'color.gamut-deviation',
+      token: item.token,
+      mode: item.mode,
+      requested: { tone: +ok.tone.toFixed(2), chroma: +ok.chroma.toFixed(4), hue: +ok.hue.toFixed(2) },
+      mapped: item.hex,
+      deltaE: 0,
+    })
+  }
+  gamutIssues.sort((a, b) => a.token.localeCompare(b.token) || a.mode.localeCompare(b.mode))
+
+  const contrast: AuditLevelCount = { pass: 0, warn: 0, deviation: 0 }
+  for (const row of report) {
+    if (row.level === 'pass') contrast.pass++
+    else if (row.level === 'warn') contrast.warn++
+    else if (row.level === 'deviation') contrast.deviation++
+  }
+
+  return {
+    summary: {
+      contrast,
+      hue: { pass: huePass, warn: hueWarn, deviation: hueDeviation },
+      gamut: { pass: gamutPass, warn: gamutWarn, deviation: 0 },
+      chroma: { pass: chromaPass, warn: chromaWarn, deviation: 0 },
+    },
+    coverage: {
+      contrast: { expected: report.length, actual: report.length, missing: 0 },
+      hue: { expected: hueEntries.length, actual: hueActual, missing: hueEntries.length - hueActual },
+      gamut: { expected: gamutValues.length, actual: gamutValues.length, missing: 0 },
+      chroma: { expected: chromaExpected, actual: chromaExpected, missing: 0 },
+    },
+    issues: {
+      hue: hueIssues,
+      gamut: gamutIssues,
+      chroma: chromaIssues,
+      contrast: [],
+    },
+  }
+}
+
 /** 主入口。 */
 export function deriveColor(seed: ColorSeed, ambientColor: string | null = null): ColorResult {
   const surfaceSeed = seed.surface
@@ -303,8 +618,40 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   const accentTone = clamp(seed.lightness * 100, 0, 100)
   const accentHue = seed.primaryHue
 
-  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 官方中性轴）。 */
-  const axes = deriveRoleAxes({ accentHue, semantics: seed.semantics })
+  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 官方中性轴）；再按 CAM16 锚点校正。 */
+  const hueEntries: HueAuditEntry[] = []
+  const rawAxes = deriveRoleAxes({ accentHue, semantics: seed.semantics })
+  const accentAxisTarget = anchorHue(accentHue, AXIS_CHROMA_FACTOR, accentTone)
+  const semanticTargets: Record<string, { axis: number; family: number }> = {}
+  for (const [name, semantic] of Object.entries(seed.semantics)) {
+    const hue = typeof semantic === 'number' ? semantic : semantic.hue
+    const mid = (typeof semantic === 'number' ? null : semantic.mid) ?? 60
+    const factor = typeof semantic === 'number' ? null : semantic.chromaFactor
+    semanticTargets[name] = {
+      axis: anchorHue(hue, AXIS_CHROMA_FACTOR, okL(mid)),
+      family: anchorHue(hue, factor ?? FAMILY_CHROMA_FACTOR, okL(mid)),
+    }
+  }
+  const axes = { ...rawAxes }
+  for (const role of ['accent', 'success', 'warning', 'danger'] as const) {
+    const target = role === 'accent' ? accentAxisTarget : (semanticTargets[role]?.axis ?? null)
+    axes[role] = correctAxis(rawAxes[role], target, AXIS_CHROMA_FACTOR)
+    if (target == null) continue
+    rawAxes[role].forEach((before, index) => {
+      const after = axes[role][index]
+      hueEntries.push({
+        token: `color.axis.${role}.${index + 1}`,
+        mode: 'both',
+        targetH: target,
+        beforeHex: before,
+        afterHex: after,
+        corrected: after !== before,
+        skipped: cam16FromHex(after).C < 8,
+      })
+    })
+  }
+  const primaryTargetH =
+    seed.chromaRatio > 0 ? anchorHue(accentHue, Math.max(seed.chromaRatio, seed.accent.chromaFloor), accentTone) : null
 
   const onSide = seed.onSide
   const familyWarnings: Array<{ name: string; mode: 'light' | 'dark'; reason: string }> = []
@@ -429,6 +776,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
             anchor: { light: accentTone, dark: accentTone },
             pairTarget: PAIR_FOREGROUND.brand,
             chromaFloor: seed.accent.chromaFloor,
+            targetH: primaryTargetH,
+            onHue: (entry) => hueEntries.push(entry),
             ...familyContext,
             neutralFill: null,
           }),
@@ -462,6 +811,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
         anchorLstar: { light: mid - 7, dark: mid + 7 },
         pairTarget: PAIR_FOREGROUND.semantic,
         chromaFloor: seed.accent.chromaFloor,
+        targetH: semanticTargets[name]?.family ?? null,
+        onHue: (entry) => hueEntries.push(entry),
         ...familyContext,
         neutralFill: null,
       }),
@@ -699,10 +1050,12 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     }
   }
 
-  if (seed.chromaRatio > 0) {
+  if (seed.chromaRatio > 0 && primaryTargetH != null) {
     for (const family of Object.values(families)) {
       if (family.name === 'primary') continue
-      const separation = Math.abs(((family.meta.hue - accentHue + 540) % 360) - 180)
+      const semanticHueCam = semanticTargets[family.name]?.family
+      if (semanticHueCam == null) continue
+      const separation = hueDelta(semanticHueCam, primaryTargetH)
       report.push({
         id: 'hue-separation',
         pair: `${family.name}.hue @ primary.hue`,
@@ -763,6 +1116,48 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     }
   }
 
+  const gamutValues: Array<{ token: string; mode: 'light' | 'dark' | 'both'; hex: string }> = []
+  for (const [role, hexes] of Object.entries(axes)) {
+    hexes.forEach((hex, index) => gamutValues.push({ token: `color.axis.${role}.${index + 1}`, mode: 'both', hex }))
+  }
+  for (const family of Object.values(families)) {
+    for (const mode of ['light', 'dark'] as const) {
+      const value = family[mode]
+      gamutValues.push(
+        { token: `color.tone.${family.name}.solid.fill`, mode, hex: value.fill },
+        { token: `color.tone.${family.name}.solid.foreground`, mode, hex: value.foreground },
+        { token: `color.tone.${family.name}.soft.fill`, mode, hex: value.soft },
+      )
+      for (const [key, hex] of Object.entries(value.ink)) {
+        gamutValues.push({ token: `color.tone.${family.name}.soft.ink.${key}`, mode, hex })
+      }
+      for (const [key, hex] of Object.entries(value.bareInk)) {
+        gamutValues.push({ token: `color.tone.${family.name}.bare.ink.${key}`, mode, hex })
+      }
+      for (const [key, hex] of Object.entries(value.bareLine)) {
+        gamutValues.push({ token: `color.tone.${family.name}.bare.line.${key}`, mode, hex })
+      }
+    }
+  }
+  for (const mode of ['light', 'dark'] as const) {
+    gamutValues.push(
+      { token: 'color.surface.canvas', mode, hex: surface.canvas[mode].hex },
+      { token: 'color.surface.paper', mode, hex: surface.paper[mode].hex },
+      { token: 'color.surface.raised.solid', mode, hex: surface.raised.solid[mode].hex },
+      { token: 'color.surface.float.solid', mode, hex: surface.float.solid[mode].hex },
+      { token: 'color.surface.inset.solid', mode, hex: surface.inset.solid[mode].hex },
+    )
+    for (const [key, value] of Object.entries(ink)) {
+      gamutValues.push({ token: `color.ink.${key}`, mode, hex: value[mode].hex })
+    }
+    for (const [key, value] of Object.entries(line)) {
+      gamutValues.push({ token: `color.line.${key}`, mode, hex: value[mode].hex })
+    }
+  }
+  gamutValues.push({ token: 'color.shadow.ink', mode: 'both', hex: shadowInk.hex })
+
+  const audit = buildAudit({ seed, families, report, hueEntries, gamutValues })
+
   return {
     tree: {
       surface,
@@ -780,5 +1175,6 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     shadowInk,
     onSide,
     report,
+    audit,
   }
 }
