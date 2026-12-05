@@ -1,6 +1,6 @@
 {
   "name": "@ultime/core",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Ultime · core：平台无关的设计系统内核（seed → 树 → 快照）；Web 的 CSS 只是它的一个出口",
   "keywords": [
     "color-system",
@@ -101,6 +101,9 @@
     "cycles": "vp lint --import-plugin --deny=import/no-cycle src scripts",
     "test": "vp test",
     "size": "size-limit --json",
+    "release:check": "node scripts/release-check.mjs",
+    "release:publish": "node scripts/release-check.mjs --publish",
+    "release:verify": "node scripts/release-check.mjs --verify",
     "prepublishOnly": "vp run check && vp run test && vp run build",
     "prepare": "vp config --no-agent"
   },

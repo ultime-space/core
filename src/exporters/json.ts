@@ -11,7 +11,8 @@ import { SCHEMA_VERSION } from '../version'
 import { isModeValue, isToken, type Group, type Node, type Token } from '../tree'
 import { cssValue } from './css'
 
-const stringValue = (path: string[], token: Token): string => cssValue(path, token, { colorFormat: 'hex' })
+const stringValue = (path: string[], token: Token): string =>
+  cssValue(path, token, { colorFormat: 'hex', hexAlpha: false })
 
 function mapNode(node: Node, path: string[]): unknown {
   if (isToken(node)) {

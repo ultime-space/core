@@ -1,7 +1,7 @@
 # core/tokens · 机检规则
 
 > 定位：`@ultime/core/checks` 导出的规则——`tokensRule`（按 `kernel.json.tiers` 校验字号、表面与阴影消费）与三条对比规则（`contrastTargetsRule` / `lineRolesRule` / `stateOverlayRule`）；规则归 core，运行器为独立检查器。
-> 状态：现行（2026-11-30，@ultime/core 3.0.0）。
+> 状态：现行（2026-12-04，@ultime/core 3.1.0）。
 > 关系：产物与出口见 [README](./README.md)；迁移见 [MIGRATION](./MIGRATION.md)。
 
 ## 一、用法

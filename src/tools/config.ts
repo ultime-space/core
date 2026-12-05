@@ -84,8 +84,14 @@ export function validateConfig(config: UltimeConfig): string[] {
     issues.push('tokens.output 必须是非空字符串（目录）')
   }
 
-  if (tokens.colorFormat !== undefined && tokens.colorFormat !== 'oklch' && tokens.colorFormat !== 'hex') {
-    issues.push('tokens.colorFormat 必须是 oklch 或 hex')
+  if (
+    tokens.colorFormat !== undefined &&
+    tokens.colorFormat !== 'oklch' &&
+    tokens.colorFormat !== 'hex' &&
+    tokens.colorFormat !== 'rgb' &&
+    tokens.colorFormat !== 'hsl'
+  ) {
+    issues.push('tokens.colorFormat 必须是 oklch / hex / rgb / hsl')
   }
 
   if (tokens.semantics !== undefined) {

@@ -225,6 +225,19 @@ const outputFields: FieldSpec[] = [
       { value: 'dtcg', label: 'DTCG' },
     ],
   },
+  {
+    path: '/tokens/colorFormat',
+    label: 'CSS 颜色格式',
+    type: 'select',
+    group: 'output',
+    options: [
+      { value: 'oklch', label: 'oklch（默认）' },
+      { value: 'hex', label: 'hex（含 #RRGGBBAA）' },
+      { value: 'rgb', label: 'rgb' },
+      { value: 'hsl', label: 'hsl' },
+    ],
+    hint: '只作用于 CSS 出口；JSON / DTCG 各自保持 hex / OKLCH',
+  },
   { path: '/tokens/output', label: '输出目录', type: 'text', group: 'output', hint: '相对项目根；缺省 ultime-tokens' },
 ]
 

@@ -232,6 +232,7 @@ export function buildManifest(result: CoreResult) {
         return acc
       }, {}),
       report: result.color.report,
+      audit: result.color.audit,
     },
   }
 }

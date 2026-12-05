@@ -31,8 +31,8 @@ import {
 
 const SCALABLE = new Set(['space', 'size', 'radius', 'fs'])
 
-/** 颜色出口：现代 `oklch()`（默认）或旧基线 `hex` / `rgb()` 编译目标。 */
-export type ColorFormat = 'oklch' | 'hex'
+/** 颜色出口：现代 `oklch()`（默认）或 `hex` / `rgb()` / `hsl()` 编译目标。 */
+export type ColorFormat = 'oklch' | 'hex' | 'rgb' | 'hsl'
 
 export interface FlatToken {
   path: string[]
@@ -81,26 +81,60 @@ function oklchText(value: ColorValue): string | null {
   return value.alpha >= 0.999 ? `${base})` : `${base} / ${+value.alpha.toFixed(4)})`
 }
 
-function cssHex(value: ColorValue): string {
+function cssHex(value: ColorValue, hexAlpha: boolean): string {
   if (value.alpha >= 0.999) return value.hex
+  if (hexAlpha) {
+    const alpha = Math.min(255, Math.max(0, Math.round(value.alpha * 255)))
+    return `${value.hex}${alpha.toString(16).padStart(2, '0').toUpperCase()}`
+  }
   const [r, g, b] = parseHex(value.hex)
   return `rgb(${r} ${g} ${b} / ${+value.alpha.toFixed(4)})`
 }
 
-function cssColor(value: ColorValue, format: ColorFormat): string {
+function cssRgb(value: ColorValue): string {
+  const [r, g, b] = parseHex(value.hex)
+  return value.alpha >= 0.999 ? `rgb(${r} ${g} ${b})` : `rgb(${r} ${g} ${b} / ${+value.alpha.toFixed(4)})`
+}
+
+function cssHsl(value: ColorValue): string {
+  const [r255, g255, b255] = parseHex(value.hex)
+  const r = r255 / 255
+  const g = g255 / 255
+  const b = b255 / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  let h = 0
+  let s = 0
+  if (max !== min) {
+    const delta = max - min
+    s = l > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+    if (max === r) h = (g - b) / delta + (g < b ? 6 : 0)
+    else if (max === g) h = (b - r) / delta + 2
+    else h = (r - g) / delta + 4
+    h /= 6
+  }
+  const base = `hsl(${+(h * 360).toFixed(1)} ${+(s * 100).toFixed(1)}% ${+(l * 100).toFixed(1)}%`
+  return value.alpha >= 0.999 ? `${base})` : `${base} / ${+value.alpha.toFixed(4)})`
+}
+
+function cssColor(value: ColorValue, format: ColorFormat, hexAlpha = true): string {
   if (format === 'oklch') {
     const text = oklchText(value)
     if (text) return text
+    return cssHex(value, hexAlpha)
   }
-  return cssHex(value)
+  if (format === 'rgb') return cssRgb(value)
+  if (format === 'hsl') return cssHsl(value)
+  return cssHex(value, hexAlpha)
 }
 
 /** 阴影墨走一枚 CSS 变量；其它颜色（highlight / shade）直接烘焙。 */
-function shadowColor(value: ColorValue, format: ColorFormat, inkHex?: string): string {
+function shadowColor(value: ColorValue, format: ColorFormat, inkHex: string | undefined, hexAlpha: boolean): string {
   if (inkHex && value.hex === inkHex && value.alpha < 0.999) {
     return `rgb(var(--shadow-color-rgb) / ${+value.alpha.toFixed(4)})`
   }
-  return cssColor(value, format)
+  return cssColor(value, format, hexAlpha)
 }
 
 function cssShadow(
@@ -108,13 +142,14 @@ function cssShadow(
   format: ColorFormat,
   inkHex?: string,
   darkLayers?: ShadowLayerValue[],
+  hexAlpha = true,
 ): string {
   if (!layers.length) return 'none'
   return layers
     .map((layer, index) => {
       const head = `${layer.inset ? 'inset ' : ''}${layer.offsetX.value}px ${layer.offsetY.value}px ${layer.blur.value}px ${layer.spread.value}px`
-      const light = shadowColor(layer.color, format, inkHex)
-      const dark = darkLayers?.[index] ? shadowColor(darkLayers[index]!.color, format, inkHex) : undefined
+      const light = shadowColor(layer.color, format, inkHex, hexAlpha)
+      const dark = darkLayers?.[index] ? shadowColor(darkLayers[index]!.color, format, inkHex, hexAlpha) : undefined
       return `${head} ${dark ? lightDark(light, dark) : light}`
     })
     .join(', ')
@@ -147,24 +182,35 @@ function cssModeValue(
   pair: ModeValue<ColorValue | ShadowValue>,
   format: ColorFormat,
   inkHex?: string,
+  hexAlpha = true,
 ): string {
   if (token.$type === 'color') {
-    return lightDark(cssColor(pair.light as ColorValue, format), cssColor(pair.dark as ColorValue, format))
+    return lightDark(
+      cssColor(pair.light as ColorValue, format, hexAlpha),
+      cssColor(pair.dark as ColorValue, format, hexAlpha),
+    )
   }
   if (token.$type === 'shadow') {
     const light = pair.light as ShadowValue
     const dark = pair.dark as ShadowValue
     assertSameShadowGeometry(path, light, dark)
-    return cssShadow(light, format, inkHex, dark)
+    return cssShadow(light, format, inkHex, dark, hexAlpha)
   }
   throw new Error(`--${path.join('-')}: ${token.$type} 不支持模式值`)
+}
+
+export interface CssValueOptions {
+  shadowInkHex?: string
+  colorFormat?: ColorFormat
+  /** `colorFormat: 'hex'` 时 alpha 写成 `#RRGGBBAA`；JSON 快照沿用 `rgb()`。 */
+  hexAlpha?: boolean
 }
 
 /** 单个 token 值 → CSS 文本。 */
 export function cssValue(
   path: string[],
   token: Token,
-  { shadowInkHex, colorFormat = 'oklch' }: { shadowInkHex?: string; colorFormat?: ColorFormat } = {},
+  { shadowInkHex, colorFormat = 'oklch', hexAlpha = true }: CssValueOptions = {},
 ): string {
   const value = token.$value
   switch (token.$type) {
@@ -179,7 +225,7 @@ export function cssValue(
     case 'duration':
       return `${(value as DurationValue).value}ms`
     case 'color':
-      return cssColor(value as ColorValue, colorFormat)
+      return cssColor(value as ColorValue, colorFormat, hexAlpha)
     case 'cubicBezier': {
       const points = value as number[]
       if (points.join(',') === '0,0,1,1') return 'linear'
@@ -188,7 +234,7 @@ export function cssValue(
     case 'fontFamily':
       return (value as string[]).map(quoteFont).join(', ')
     case 'shadow':
-      return cssShadow(value as ShadowValue, colorFormat, shadowInkHex)
+      return cssShadow(value as ShadowValue, colorFormat, shadowInkHex, undefined, hexAlpha)
     case 'string':
       return String(value)
     default:
@@ -216,14 +262,21 @@ function header(colorFormat: ColorFormat): string {
   return `/* ============================================================================
    tokens.css — Ultime core
    ---------------------------------------------------------------------------
-   生成物 · 勿手改 —— 由 packages/core/scripts/build.ts 从 seed 派生。
-   改值改 seed（theme.example.json / 项目 seed），然后重跑：
-        pnpm tokens
+   生成物 · 勿手改 —— 由 seed 派生。
+   改值改 seed（theme.example.json / 项目 seed），然后重跑构建。
 
    定位：平台无关的原料快照；语义名（gap.* / type.* / border.*）属于语义表，
         不在本文件。角色与编排归上层，core 不定义用途。
    单位：space / size / radius / fs → rem；ls → em；lh → 无单位；光影 → px。
-   颜色：${colorFormat === 'oklch' ? 'oklch()（现代基线；舍入回读超差时回退 hex）' : 'hex / rgb()（旧基线编译目标）'}。
+   颜色：${
+     colorFormat === 'oklch'
+       ? 'oklch()（现代基线；舍入回读超差时回退 hex）'
+       : colorFormat === 'hex'
+         ? 'hex（含 #RRGGBBAA；旧基线编译目标）'
+         : colorFormat === 'rgb'
+           ? 'rgb()（兼容输出）'
+           : 'hsl()（兼容输出，不用于派生）'
+   }。
    模式：颜色与 highlight.key / shade.key 写成 light-dark(浅, 深)；无后缀变量就是唯一取值。
    reduce：duration → 0.01ms、delay → 0s；loop 不归零，由组件显式停。
    ============================================================================ */`

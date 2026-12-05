@@ -101,10 +101,3 @@ export function oklchToHex(tone: number, chroma: number, hue: number): string {
 export function fromOklch(tone: number, chroma: number, hue: number): string {
   return oklchToHex(tone, clamp(Math.min(chroma, chromaMax(tone, hue)), 0, 0.4), hue)
 }
-
-/** 彩度包络：中段到顶、深端只收到 0.75，避免深档发黑；轴与 tint 面共用。 */
-export function chromaEnvelope(t: number): number {
-  const rise = Math.min(1, t / 0.5)
-  const tail = 1 - 0.25 * Math.max(0, (t - 0.8) / 0.2)
-  return 0.45 + 0.5 * rise * tail
-}

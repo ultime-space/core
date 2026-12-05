@@ -37,17 +37,21 @@ describe('tools · 项目配置', () => {
     expect(validateConfig({ tokens: { output: '  ' } }).join(' ')).toContain('tokens.output')
   })
 
-  it('colorFormat 只接受 oklch / hex，并作用于 tokens.css', () => {
+  it('colorFormat 接受 oklch / hex / rgb / hsl，并作用于 tokens.css', () => {
     expect(validateConfig({ tokens: { colorFormat: 'oklch' } })).toEqual([])
     expect(validateConfig({ tokens: { colorFormat: 'hex' } })).toEqual([])
+    expect(validateConfig({ tokens: { colorFormat: 'rgb' } })).toEqual([])
+    expect(validateConfig({ tokens: { colorFormat: 'hsl' } })).toEqual([])
     expect(validateConfig({ tokens: { colorFormat: 'srgb' } } as never).join(' ')).toContain('tokens.colorFormat')
 
-    const css = (format: 'oklch' | 'hex'): string =>
+    const css = (format: 'oklch' | 'hex' | 'rgb' | 'hsl'): string =>
       exportArtifacts({ tokens: { output: 'styles', colorFormat: format } }).find((file) =>
         file.path.endsWith('tokens.css'),
       )!.content
     expect(css('oklch')).toContain('light-dark(oklch(')
     expect(css('hex')).toContain('light-dark(#EEEEEE, #0B0B0B)')
+    expect(css('rgb')).toContain('light-dark(rgb(')
+    expect(css('hsl')).toContain('light-dark(hsl(')
   })
 
   it('默认导出四份产物，路径落在 output 目录', () => {

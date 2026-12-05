@@ -21,7 +21,7 @@ export interface ContrastAllow {
 }
 
 export interface AccentSeed {
-  /** 品牌 / 语义族彩度下限（`chromaRatio` 的下限，0–1）。 */
+  /** 包络后的彩度下限（品牌 / 语义族，中性不套，0–1）。 */
   chromaFloor: number
   /** 主色与语义色最小色相距离；只报告，不旋转 */
   hueSeparation: number
