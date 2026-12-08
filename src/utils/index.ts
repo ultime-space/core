@@ -5,13 +5,29 @@
 
 export { cornerGeometry, pathToString, squirclePath, squirclePathData } from './squircle'
 export { pathBounds, pathLength, samplePath } from './path'
+export { curvatureArc, curvatureCorner, curvaturePath, curvatureRectPath, curvatureSpan } from './curvature'
+export { superellipseCorner, superellipsePath, superellipseRectPath } from './superellipse'
 export type {
   Bounds,
   CornerGeometry,
   CornerSegment,
+  CurvatureArcOptions,
+  CurvatureArcResult,
+  CurvatureCornerGeometry,
+  CurvatureCornerOptions,
+  CurvatureCornerPreset,
+  CurvatureEndpoint,
+  CurvaturePathOptions,
+  CurvatureRectOptions,
+  CurvatureSpanOptions,
+  CurvatureSpanResult,
   PathCommand,
   PathSample,
   Point,
   SampleOptions,
   SquircleOptions,
+  SuperellipseCornerGeometry,
+  SuperellipseCornerOptions,
+  SuperellipseOptions,
+  SuperellipseRectOptions,
 } from './types'
