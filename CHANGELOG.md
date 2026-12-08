@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.2.0 - 2026-12-08
+
+新增两套中性几何工具（连续曲率 / 超椭圆），并收敛语义表职责；token 产物、公开 API 结构与旧函数行为不变，配置不需要迁移。
+
+### Added
+
+- `@ultime/core/utils` 新增 `curvatureSpan` / `curvaturePath` / `curvatureArc` / `curvatureCorner` / `curvatureRectPath`：按 `κ` / `κ′` 剖面计算任意段数、任意转向的连续曲率弧；圆角是 `inset = 0` 的预设，footprint 恒等于 `radius`，顶点为 `(√2−1−inset)·radius`。
+- 新增 `superellipsePath` / `superellipseCorner` / `superellipseRectPath`：指数 `n` 是唯一形状参数，`n = 2` 输出精确椭圆 / 圆弧命令，其余指数按容差拟合并返回 `maxDeviation`。
+- 新增类型 `CurvatureEndpoint` / `CurvatureSpanOptions` / `CurvatureSpanResult` / `CurvaturePathOptions` / `CurvatureArcOptions` / `CurvatureArcResult` / `CurvatureCornerPreset` / `CurvatureCornerOptions` / `CurvatureCornerGeometry` / `CurvatureRectOptions` / `SuperellipseOptions` / `SuperellipseCornerOptions` / `SuperellipseCornerGeometry` / `SuperellipseRectOptions`。
+
+### Changed
+
+- 语义表的口径收敛为“派生后 token 体系上的可选薄别名”：只表达用途 → 原料路径，不含 HTML 角色或业务语义；`DEFAULT_SEMANTICS.type` 的 `caption` / `body` / `subtitle` / `title` / `display` 标注为 3.x 兼容别名。默认语义表内容与产物不变。
+- 几何拟合改为按容差自适应分段：偏差按真曲线最近点核算，路径段数随容差收敛，不再输出固定密度的近似。
+
 ## 3.1.0 - 2026-12-05
 
 颜色模型补缺：默认色值重新基线化，产物槽位与公开 API 结构不变；配置不需要迁移。
