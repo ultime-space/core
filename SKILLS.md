@@ -1,8 +1,8 @@
 # @ultime/core · 可调用能力
 
 > 定位：AI 可调用的入口、产物与错误语义。字段清单以 `ultime-core schema --json` 为准，本文件不手抄。
-> 适用版本：3.1.x
-> 同步基线：3.1.0（手写；导出面或 schema 变化时同批更新）
+> 适用版本：3.2.x
+> 同步基线：3.2.0（手写；导出面或 schema 变化时同批更新）
 
 ---
 
@@ -16,7 +16,7 @@
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验 / 预览 / 导出；选择：`selectBuild` / `selectTree`；派生：`deriveTree`；渐变判断：`planGradient` | 依赖 `@ultime/studio` |
 | `@ultime/core/seed` | seed 类型 / 默认值 / 深合并 / JSONC / 指纹 | 纯函数 |
 | `@ultime/core/checks` | `tokensRule`（`core/tokens`：字号 / 表面 / 阴影消费档位）；`contrastTargetsRule`（`core/contrast-targets`：实测 ≥ WCAG 目标，`profile` 区分官方 / 自定义）；`lineRolesRule`（`core/line-roles`：结构线不承担控件识别）；`stateOverlayRule`（`core/state-overlay`：叠墨后配对前景破门槛出报告） | 规则对象；交给独立运行器执行，core 不内置运行器 |
-| `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString` | 纯函数；零 IO / DOM / Node；可在构建脚本与浏览器使用 |
+| `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry`（旧「中央弧 + ramp」）；`curvatureSpan` / `curvaturePath` / `curvatureArc` / `curvatureCorner` / `curvatureRectPath`（`κ` / `κ′` 剖面，圆角是 `inset = 0` 的预设）；`superellipsePath` / `superellipseCorner` / `superellipseRectPath`（指数 `n`）；共享 `samplePath` / `pathLength` / `pathBounds` / `pathToString` | 纯函数；零 IO / DOM / Node；可在构建脚本与浏览器使用 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius` | 纯函数；零 IO / DOM / Node |
 
 ## 3.1 模型要点

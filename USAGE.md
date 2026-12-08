@@ -143,15 +143,17 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验映射 / 预览 / 导出；选择 / 派生 API 由 tools 提供并 re-export；渐变判断：`planGradient` |
 | `@ultime/core/seed` | seed 类型 / 默认值 / 深合并 / JSONC / 指纹 |
 | `@ultime/core/checks` | `tokensRule`（字号 / 表面 / 阴影消费档位）、`contrastTargetsRule`（目标与门槛）、`lineRolesRule`（结构线不承担控件识别）、`stateOverlayRule`（叠墨边界报告）；交给独立运行器执行 |
-| `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry` / `samplePath` / `pathLength` / `pathBounds` / `pathToString`；纯函数，不进内核树 |
+| `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry`（旧「中央弧 + ramp」）；`curvatureSpan` / `curvaturePath` / `curvatureArc` / `curvatureCorner` / `curvatureRectPath`（`κ` / `κ′` 剖面）；`superellipsePath` / `superellipseCorner` / `superellipseRectPath`（指数 `n`）；共享 `samplePath` / `pathLength` / `pathBounds` / `pathToString`；纯函数，不进内核树 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius`；零 DOM / IO / Node |
 
 > `@ultime/core/checks` 只导出规则对象，不内置运行器；用法见 [CHECKS.md](./CHECKS.md)。
 > `@ultime/core/utils` 只做设计计算；示例：
 >
 > ```js
-> import { squirclePath } from '@ultime/core/utils'
+> import { curvatureCorner, squirclePath, superellipsePath } from '@ultime/core/utils'
 > const d = squirclePath({ width: 375, height: 812, radius: 52, smoothing: 0.6 })
+> const corner = curvatureCorner({ radius: 16, inset: 0.03, preset: 'G3' })
+> const box = superellipsePath({ width: 200, height: 120, exponent: 4 })
 > ```
 
 `planGradient({ from, to, length?, bitDepth?, rules? })` 只做判断：建议插值空间、是否需要中间色标、阶梯纹风险、对比度采样点；经验阈值集中在 `GRADIENT_RULES`，可整体覆盖。它不产 token、不拼 CSS。
