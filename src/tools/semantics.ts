@@ -40,6 +40,10 @@ export const DEFAULT_SEMANTICS: SemanticsTable = {
     section: 'space.8',
     page: 'space.12',
   },
+  /*
+   * 3.x 兼容别名：caption / body / subtitle / title / display 只按字号用途命名，
+   * 不对应 HTML 标签角色；标签映射由上层内容层承担。4.0 移除。
+   */
   type: {
     caption: 'fs.2',
     body: 'fs.4',
