@@ -1,7 +1,7 @@
 # 04 · 版本与发布
 
 > 定位：core 的两类版本、发布顺序与发布前检查。
-> 适用版本：3.1.x
+> 适用版本：3.2.x
 > 关系：测试见 [`03-testing`](./03-testing.md)；发布由仓库 owner 按本清单执行。
 
 ---
@@ -41,7 +41,6 @@
 - [ ] README「版本与兼容」已更新（契约变更时）
 - [ ] AI 文档同步：`rules/` / `llms.txt` / `SKILLS.md` / `AGENTS.md` 的版本戳与能力表已更新
 - [ ] 包内配套设施：`npm pack --dry-run` 含 `llms.txt` / `SKILLS.md`，且与 `exports` 对齐
-- [ ] 根仓 `pnpm ai-docs:check` 通过
 - [ ] 对外内容审计：无内部路径 / 内部包名 / 路线图 / 未发布内容 / 其它产品名；无「不做」清单
 
 ## 反例
