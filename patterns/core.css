@@ -4,6 +4,7 @@
   --pattern-numeric: tabular-nums;
   --pattern-page-max: 90rem;
   --pattern-page-gutter: clamp(var(--space-6), 4vw, var(--space-9));
+  --pattern-reader-max: 45rem;
   --pattern-measure: 34em;
   --pattern-grid-min: 16rem;
 }
@@ -11,7 +12,7 @@
 .pattern-hero {
   font-family: var(--pattern-font);
   font-size: var(--fs-9);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -20,7 +21,7 @@
 .pattern-display {
   font-family: var(--pattern-font);
   font-size: var(--fs-8);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -29,7 +30,7 @@
 .pattern-page {
   font-family: var(--pattern-font);
   font-size: var(--fs-7);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -38,7 +39,7 @@
 .pattern-card {
   font-family: var(--pattern-font);
   font-size: var(--fs-5);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-2);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -47,7 +48,7 @@
 .pattern-nav {
   font-family: var(--pattern-font);
   font-size: var(--fs-4);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);

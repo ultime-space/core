@@ -66,6 +66,7 @@ describe('patterns · 产物与公开契约', () => {
         'pattern-layout-cluster',
         'pattern-layout-grid',
         'pattern-layout-page',
+        'pattern-layout-reading',
         'pattern-layout-section',
         'pattern-layout-stack',
       ].sort(),
@@ -100,6 +101,7 @@ describe('patterns · 产物与公开契约', () => {
         '--pattern-numeric',
         '--pattern-page-gutter',
         '--pattern-page-max',
+        '--pattern-reader-max',
       ].sort(),
     )
     for (const name of defined) expect(name.startsWith('--pattern-')).toBe(true)
@@ -139,7 +141,7 @@ describe('patterns · 产物与公开契约', () => {
     const units = [
       ...allCss.matchAll(/(?<![-\w])\d*\.?\d+(?:px|rem|em|vw|vh|vmin|vmax|ch|ex|%|fr|deg|ms|s)(?![-\w])/g),
     ].map((match) => match[0])
-    expect(new Set(units)).toEqual(new Set(['90rem', '34em', '16rem', '4vw', '1px', '2px', '100%', '1fr']))
+    expect(new Set(units)).toEqual(new Set(['90rem', '45rem', '34em', '16rem', '4vw', '1px', '2px', '100%', '1fr']))
 
     const weights = [...allCss.matchAll(/font-weight:\s*(\d+)/g)].map((match) => match[1])
     expect(new Set(weights)).toEqual(new Set(['400', '500', '600']))
@@ -151,11 +153,11 @@ describe('patterns · 产物与公开契约', () => {
 
 describe('patterns · 文字与原生映射', () => {
   const roles: Record<string, [string, string, string, string, string]> = {
-    hero: ['fs-9', '600', 'lh-1', 'ls-2', 'color-ink-primary'],
-    display: ['fs-8', '600', 'lh-1', 'ls-2', 'color-ink-primary'],
-    page: ['fs-7', '600', 'lh-1', 'ls-2', 'color-ink-primary'],
-    card: ['fs-5', '600', 'lh-2', 'ls-2', 'color-ink-primary'],
-    nav: ['fs-4', '600', 'lh-1', 'ls-2', 'color-ink-primary'],
+    hero: ['fs-9', '400', 'lh-1', 'ls-2', 'color-ink-primary'],
+    display: ['fs-8', '400', 'lh-1', 'ls-2', 'color-ink-primary'],
+    page: ['fs-7', '500', 'lh-1', 'ls-2', 'color-ink-primary'],
+    card: ['fs-5', '500', 'lh-2', 'ls-2', 'color-ink-primary'],
+    nav: ['fs-4', '500', 'lh-1', 'ls-2', 'color-ink-primary'],
     row: ['fs-4', '500', 'lh-1', 'ls-2', 'color-ink-primary'],
     body: ['fs-4', '400', 'lh-3', 'ls-2', 'color-ink-secondary'],
     desc: ['fs-3', '400', 'lh-3', 'ls-2', 'color-ink-secondary'],
@@ -224,6 +226,8 @@ describe('patterns · 布局 / 面 / 内容 / 圆角', () => {
   it('布局 class 使用 core 间距与官方度量', () => {
     expect(ruleBody(css.layout, '.pattern-layout-page')).toContain('max-width: var(--pattern-page-max);')
     expect(ruleBody(css.layout, '.pattern-layout-page')).toContain('padding-inline: var(--pattern-page-gutter);')
+    expect(ruleBody(css.layout, '.pattern-layout-reading')).toContain('max-width: var(--pattern-reader-max);')
+    expect(ruleBody(css.layout, '.pattern-layout-reading')).toContain('margin-inline: auto;')
     expect(ruleBody(css.layout, '.pattern-layout-stack')).toContain('gap: var(--space-6);')
     expect(ruleBody(css.layout, '.pattern-layout-cluster')).toContain('gap: var(--space-4);')
     expect(ruleBody(css.layout, '.pattern-layout-grid')).toContain('var(--pattern-grid-min)')

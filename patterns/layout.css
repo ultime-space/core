@@ -6,6 +6,14 @@
   padding-inline: var(--pattern-page-gutter);
 }
 
+.pattern-layout-reading {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--pattern-reader-max);
+  margin-inline: auto;
+  padding-inline: clamp(var(--space-6), 4vw, var(--space-10));
+}
+
 .pattern-layout-section {
   margin-block-start: var(--space-13);
 }
