@@ -20,7 +20,7 @@
 
 .pattern-content-table :where(th) {
   color: var(--color-ink-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .pattern-content-figure {

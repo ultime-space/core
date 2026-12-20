@@ -1,7 +1,7 @@
 :where(h1) {
   font-family: var(--pattern-font);
   font-size: var(--fs-8);
-  font-weight: 600;
+  font-weight: 400;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -11,7 +11,7 @@
 :where(h2) {
   font-family: var(--pattern-font);
   font-size: var(--fs-7);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -21,7 +21,7 @@
 :where(h3) {
   font-family: var(--pattern-font);
   font-size: var(--fs-5);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-2);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
@@ -31,7 +31,7 @@
 :where(h4) {
   font-family: var(--pattern-font);
   font-size: var(--fs-4);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-1);
   letter-spacing: var(--ls-2);
   color: var(--color-ink-primary);
