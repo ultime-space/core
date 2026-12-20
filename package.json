@@ -1,6 +1,6 @@
 {
   "name": "@ultime/core",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Ultime · core：平台无关的设计系统内核（seed → 树 → 快照）；Web 的 CSS 只是它的一个出口",
   "keywords": [
     "color-system",
@@ -27,6 +27,7 @@
   "files": [
     "bin",
     "dist",
+    "patterns",
     "tokens.css",
     "tokens.json",
     "tokens.dtcg.json",
@@ -45,7 +46,8 @@
   ],
   "type": "module",
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "patterns/*.css"
   ],
   "exports": {
     ".": {
@@ -85,7 +87,13 @@
     "./kernel.json": "./kernel.json",
     "./tokens.css": "./tokens.css",
     "./tokens.json": "./tokens.json",
-    "./tokens.dtcg.json": "./tokens.dtcg.json"
+    "./tokens.dtcg.json": "./tokens.dtcg.json",
+    "./patterns/core.css": "./patterns/core.css",
+    "./patterns/layout.css": "./patterns/layout.css",
+    "./patterns/surface.css": "./patterns/surface.css",
+    "./patterns/content.css": "./patterns/content.css",
+    "./patterns/native-text.css": "./patterns/native-text.css",
+    "./patterns/radius.css": "./patterns/radius.css"
   },
   "publishConfig": {
     "access": "public"

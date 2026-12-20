@@ -1,7 +1,7 @@
 # 使用说明
 
 > 定位：`@ultime/core` 的完整用法：统一出口、选择与定制、模型、Web 消费、CLI、产物与目录。
-> 适用版本：3.0.x
+> 适用版本：3.3.x
 > 关系：安装与最小示例见 [README](./README.md)；设计取舍见 [`DESIGN.md`](./DESIGN.md)；迁移见 [`MIGRATION.md`](./MIGRATION.md)；机检见 [`CHECKS.md`](./CHECKS.md)。
 
 ## 统一出口
@@ -131,6 +131,27 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 - 长度类是 `rem`，字距是 `em`，光影是 `px`，行高无单位。
 - `prefers-reduced-motion: reduce` 下时长与延迟归零，循环不归零；循环由组件显式停。
 
+## 官方应用层 patterns（3.3）
+
+3.3 起，发行包内另带可选的 `patterns` 静态 CSS 应用层。它消费 Core token 与官方字体栈配方，不进入内核树、`tokens.*`、`kernel.json` 或语义表；不引入就不生效。
+
+```css
+@import "@ultime/core/tokens.css";
+@import "@ultime/core/patterns/core.css";
+@import "@ultime/core/patterns/layout.css";
+@import "@ultime/core/patterns/surface.css";
+@import "@ultime/core/patterns/content.css";
+@import "@ultime/core/patterns/native-text.css";
+@import "@ultime/core/patterns/radius.css";
+```
+
+- 六个显式出口为 `@ultime/core/patterns/{core,layout,surface,content,native-text,radius}.css`，不互相 import；`core.css` 提供官方字体与布局变量，是其它层的变量前置，`radius.css` 可单独引入。
+- 官方字体栈由 patterns 持有字面默认值，v1 为 `system-ui, "PingFang SC", sans-serif` / `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`；改 `--font-family` / `--font-mono` 不会自动改 patterns，覆盖 `--pattern-font*`。
+- `native-text.css` 显式引入后作用于整页匹配标签，全部选择器为 `:where(...)` 零特异性；需要局部作用时由消费方限定样式表或作用域。
+- 使用选择裁剪（`selectBuild`）时保留 `skeleton` 的 `space` / `radius` / `fs` / `lh` / `ls`、`color` 与 `light.shadow`；patterns 不加入 selection / derivation，裁剪后缺失的变量不作保证。
+
+完整接口与产品边界见 [README](./README.md)。
+
 ---
 
 ## 出口
@@ -143,6 +164,7 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验映射 / 预览 / 导出；选择 / 派生 API 由 tools 提供并 re-export；渐变判断：`planGradient` |
 | `@ultime/core/seed` | seed 类型 / 默认值 / 深合并 / JSONC / 指纹 |
 | `@ultime/core/checks` | `tokensRule`（字号 / 表面 / 阴影消费档位）、`contrastTargetsRule`（目标与门槛）、`lineRolesRule`（结构线不承担控件识别）、`stateOverlayRule`（叠墨边界报告）；交给独立运行器执行 |
+| `@ultime/core/patterns/*.css` | 可选官方应用层：六个静态 CSS 文件（不新增 token；见上文） |
 | `@ultime/core/utils` | 连续曲率 / 几何 / 采样：`squirclePath` / `squirclePathData` / `cornerGeometry`（旧「中央弧 + ramp」）；`curvatureSpan` / `curvaturePath` / `curvatureArc` / `curvatureCorner` / `curvatureRectPath`（`κ` / `κ′` 剖面）；`superellipsePath` / `superellipseCorner` / `superellipseRectPath`（指数 `n`）；共享 `samplePath` / `pathLength` / `pathBounds` / `pathToString`；纯函数，不进内核树 |
 | `@ultime/core/motion` | 动效契约与纯函数：`MOTION_STATES` / `MOTION_PHASES` / `MOTION_EVENTS` / `phasesFor` / `revealRadius`；零 DOM / IO / Node |
 

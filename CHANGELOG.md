@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.3.0 - 2026-12-21
+
+发行包新增可选官方应用层 patterns：六个静态 CSS 显式出口，把现有 token 与官方配方组合为可选的文字角色、官方字体栈、静态布局 / 面 / 内容、原生文本映射与普通圆角。token 树、`schemaVersion`、现有 JS 出口与旧行为不变；不引入 patterns 的项目不受影响。
+
+### Added
+
+- `@ultime/core/patterns/{core,layout,surface,content,native-text,radius}.css` 六个可选静态 CSS 文件与对应的包导出；`files` / `sideEffects` / 发布必含文件同步加入 patterns。
+- 10 个文字角色、4 个修饰角色、15 个布局 / 面 / 内容 class 与 9 个普通圆角 class；文字角色绑定既有字号 / 行高 / 字距 / 墨 token 与 `400 / 500 / 600` 字重常量。
+- patterns 自己持有官方主字体栈 `--pattern-font` 与 mono 栈 `--pattern-font-mono` 默认值；Core 的 `font.family` / `font.mono` 继续服务 token-only 消费方。
+- `native-text.css` 使用 `:where(...)` 零特异性映射内容标签与最小块距；文件显式引入后作用于整页，不覆盖表单与 UA 控件。
+- 普通 `border-radius` 基线 `pattern-radius-1..9`；角形（超椭圆 / 连续曲率）应用层不在本版。
+
+### Changed
+
+- patterns 静态引用的 Core token 以完整默认 token 输出为准；使用 `selection` 时要保留 `skeleton` 的 `space` / `radius` / `fs` / `lh` / `ls`、`color` 与 `light.shadow`。patterns 不新增 token、不进入 `tokens.*` / `kernel.json` / `semantics` / `selection`。
+- 可选应用层不是内核模型：内核的 model / tree / exporters / tools 数据流保持不变。
+
 ## 3.2.0 - 2026-12-08
 
 新增两套中性几何工具（连续曲率 / 超椭圆），并收敛语义表职责；token 产物、公开 API 结构与旧函数行为不变，配置不需要迁移。

@@ -3,7 +3,17 @@
  * 阶段、退出码与例外格式由根仓 package-release §九统一定义。
  */
 export const release = {
-  requiredFiles: ['README.md', 'LICENSE', 'CHANGELOG.md'],
+  requiredFiles: [
+    'README.md',
+    'LICENSE',
+    'CHANGELOG.md',
+    'patterns/core.css',
+    'patterns/layout.css',
+    'patterns/surface.css',
+    'patterns/content.css',
+    'patterns/native-text.css',
+    'patterns/radius.css',
+  ],
   forbiddenFiles: [
     { pattern: /^(tests?|evals?|scripts|rules|tooling)\//, hint: '开发目录不随包发布' },
     { pattern: /^(AGENTS\.md|release-exceptions\.json)$/i, hint: '仓库文件不随包发布' },
