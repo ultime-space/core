@@ -1,0 +1,56 @@
+.pattern-content {
+  max-width: var(--pattern-measure);
+}
+
+.pattern-content-list {
+  margin-block: var(--space-6);
+  padding-inline-start: var(--space-9);
+}
+
+.pattern-content-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.pattern-content-table :where(th, td) {
+  padding: var(--space-4) var(--space-6);
+  border-block-end: 1px solid var(--color-line-structure);
+  text-align: start;
+}
+
+.pattern-content-table :where(th) {
+  color: var(--color-ink-primary);
+  font-weight: 600;
+}
+
+.pattern-content-figure {
+  margin: 0;
+}
+
+.pattern-content-figure :where(img) {
+  max-width: 100%;
+  height: auto;
+}
+
+.pattern-content-figure :where(figcaption) {
+  margin-block-start: var(--space-3);
+  color: var(--color-ink-tertiary);
+  font-size: var(--fs-2);
+  line-height: var(--lh-2);
+  letter-spacing: var(--ls-3);
+}
+
+.pattern-content-quote {
+  margin-block: var(--space-6);
+  margin-inline: 0;
+  padding-inline-start: var(--space-6);
+  border-inline-start: 2px solid var(--color-line-strong);
+  color: var(--color-ink-secondary);
+}
+
+.pattern-content-callout {
+  padding: var(--space-8);
+  background-color: var(--color-surface-raised-alpha);
+  border: 1px solid var(--color-line-structure);
+  border-radius: var(--radius-5);
+}

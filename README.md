@@ -6,7 +6,7 @@
 [![node](https://img.shields.io/badge/node-%3E%3D22.18-black)](./package.json)
 
 `@ultime/core` 把少量可编辑的设计输入（seed）算成一棵 DTCG 形态的 token 树，再翻译成 CSS / JSON / DTCG。
-组件、class、路由与配置界面由上层提供；品牌通过 seed 输入，同一套机制可以生成不同风格。
+内核本体只承载设计值与合同；组件、路由与配置界面由上层提供。3.3 起发行包内另带可选的官方 patterns **静态 CSS** 应用层，提供文字角色、官方字体栈、静态布局 / 面 / 内容和普通圆角；不引入就不生效。品牌通过 seed 输入，同一套机制可以生成不同风格。
 
 > **导读**：先上手看[安装](#安装) → [快速开始](#快速开始)；查接口与 CLI 看 [USAGE](./USAGE.md)；改内核先读 [`DESIGN.md`](./DESIGN.md)。
 
@@ -60,6 +60,18 @@ solveLight({ form: 'concave', depth: 3, mode: 'dark' })
 
 `bakeLight` 在引擎层烘焙，内核只存角度与结果；`solveLight` 只收形态 / 深度 / 模式，不收尺寸、圆角或组件名；`flat` / `convex` / `concave` 在构建期取，不写入静态快照。
 
+## 官方应用层 patterns
+
+3.3 起，包内提供可选的静态 CSS 应用层。它消费 Core token 与少量已冻结的官方配方（含官方字体栈），不进入内核树、`tokens.*`、`kernel.json` 或语义表。
+
+```css
+@import "@ultime/core/tokens.css";
+@import "@ultime/core/patterns/core.css";
+@import "@ultime/core/patterns/layout.css";
+```
+
+六个显式出口为 `./patterns/{core,layout,surface,content,native-text,radius}.css`；按需引入，文件不互相 import。`core.css` 提供官方字体与布局变量，其它层以它为变量前置；`radius.css` 只用 Core token。完整用法见 [USAGE](./USAGE.md)。
+
 ## 文档
 
 | 文件 | 回答什么 |
@@ -72,10 +84,10 @@ solveLight({ form: 'concave', depth: 3, mode: 'dark' })
 
 ## 边界
 
-1. **seed 是唯一输入**：换品牌 / 调档只改 seed，然后重跑构建。
+1. **seed 是内核唯一输入**：换品牌 / 调档只改 seed，然后重跑构建；patterns 官方配方常量不参与内核派生。
 2. **模型不带载体**：树里只存值、量纲与 `$type`；`px` / `rem` / `var()` / `color-mix` 的写法在出口。
-3. **语义不在树里**：角色（enter / exit / press）、语义表（gap / type / border）、布局（容器 / 栅格 / 断点）、
-   目标尺寸（44 / 28–32）归上层；官方语义表模板属工具层，不参与树的计数与合同。
+3. **语义不在树里**：角色（enter / exit / press）、语义表（gap / type / border）、布局策略（断点 / 容器行为）、
+   目标尺寸（44 / 28–32）归上层；官方语义表模板属工具层，不参与树的计数与合同。静态组合层 patterns 自 3.3 起是发行包的可选应用层，只消费 token，不回写模型。
 4. **方向靠守卫**：`model` 不 import `build` / `exporters` / `tools` / `studio`，四个类别之间也互不 import；
    `scripts/check-model.ts` 机械拦截。
 5. **可复现**：同 seed 同版本逐字节相同；manifest 不含时间戳与绝对路径。
@@ -86,6 +98,8 @@ solveLight({ form: 'concave', depth: 3, mode: 'dark' })
 
 ## 版本与兼容
 
+- 3.3.0：发行包新增可选官方应用层 patterns（六个静态 CSS 显式出口）：文字角色、修饰角色、官方字体栈、静态布局 / 面 / 内容、原生文本映射与普通圆角；token 树、`schemaVersion` 与现有 JS 出口不变。详见 [CHANGELOG.md](./CHANGELOG.md)。
+- 3.2.0：新增连续曲率 / 超椭圆两套 utils，收敛语义表职责；token 与旧函数行为不变。
 - 3.1.0：颜色模型补缺——CAM16 运行时色相校正（轴 / 族按锚点 H 校正并复解 L* 或对比目标）、
   CIE L* 彩度包络统一轴 / 族 / tint、`kernel.json.color.audit`（summary / coverage / issues）与
   `ColorFormat` 的 `rgb` / `hsl`；默认色值重新基线化，槽位与 API 结构不变。迁移见 [MIGRATION.md](./MIGRATION.md)。

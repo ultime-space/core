@@ -1,7 +1,7 @@
 # AGENTS.md — @ultime/core
 
 > 给在本仓库工作的 AI 与协作者：入口、可写 / 只读、红线与验收。
-> 适用版本：3.2.x
+> 适用版本：3.3.x
 
 ## 先读
 
@@ -27,6 +27,7 @@
 | `tests/**` | 与代码改动同批 |
 | `scripts/**` | 守卫或构建入口；不放业务逻辑 |
 | `rules/` / `llms.txt` / `SKILLS.md` | 随版本同批更新 |
+| `patterns/**` | 官方应用层静态 CSS 与公开 class 契约；随 tests / 文档同批 |
 
 只读：`tokens.css` / `tokens.json` / `tokens.dtcg.json` / `kernel.json`（生成物，改源后重跑）；`dist/**`；`node_modules/**`。
 
@@ -38,7 +39,7 @@
 - **生成物不手改**：`tokens.css` / `tokens.json` / `tokens.dtcg.json` / `kernel.json` 由 `pnpm build:tokens` 生成；
   改 seed 或 `src/model/**` 后重跑，不直接编辑文件。
 - **方向单向**：`src/model/**` 不得 import `build` / `exporters` / `tools` / `studio`；四个类别之间也不得互相 import。
-- **语义与策略不进 core**：角色、语义表、布局、断点、目标尺寸、交互反馈归上层。
+- **语义与策略不进内核**：角色、语义表、布局、断点、目标尺寸、交互反馈归上层。3.3 起可选 patterns 是 `@ultime/core` 发行包内的官方应用层，只消费 token、提供静态 CSS 与官方字体栈；不得写回 model / tree / exporters / tools，也不得变成第二个 token 源。
 - **统一出口**：CLI、`core/studio` 与库 API 都调 `src/tools/pipeline.ts`；不直接调 `planProject`、不另拼产物清单。
 - **选择在 pipeline**：选项 / 档位过滤归 `src/tools/selection.ts`；`buildCore` 永远产完整树，不写回 core 配置。
 - **派生只调引擎函数**：自定义派生归 `src/tools/derivation.ts`，只包装 `solveLight` 等已有函数；不支持用户 recipe / 沙箱。

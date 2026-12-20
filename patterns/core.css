@@ -1,0 +1,115 @@
+:root {
+  --pattern-font: system-ui, "PingFang SC", sans-serif;
+  --pattern-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --pattern-numeric: tabular-nums;
+  --pattern-page-max: 90rem;
+  --pattern-page-gutter: clamp(var(--space-6), 4vw, var(--space-9));
+  --pattern-measure: 34em;
+  --pattern-grid-min: 16rem;
+}
+
+.pattern-hero {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-9);
+  font-weight: 600;
+  line-height: var(--lh-1);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-primary);
+}
+
+.pattern-display {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-8);
+  font-weight: 600;
+  line-height: var(--lh-1);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-primary);
+}
+
+.pattern-page {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-7);
+  font-weight: 600;
+  line-height: var(--lh-1);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-primary);
+}
+
+.pattern-card {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-5);
+  font-weight: 600;
+  line-height: var(--lh-2);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-primary);
+}
+
+.pattern-nav {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-4);
+  font-weight: 600;
+  line-height: var(--lh-1);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-primary);
+}
+
+.pattern-row {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-4);
+  font-weight: 500;
+  line-height: var(--lh-1);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-primary);
+}
+
+.pattern-body {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-4);
+  font-weight: 400;
+  line-height: var(--lh-3);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-secondary);
+}
+
+.pattern-desc {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-3);
+  font-weight: 400;
+  line-height: var(--lh-3);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-secondary);
+}
+
+.pattern-meta {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-2);
+  font-weight: 400;
+  line-height: var(--lh-2);
+  letter-spacing: var(--ls-3);
+  color: var(--color-ink-tertiary);
+}
+
+.pattern-mini {
+  font-family: var(--pattern-font);
+  font-size: var(--fs-1);
+  font-weight: 500;
+  line-height: var(--lh-1);
+  letter-spacing: var(--ls-2);
+  color: var(--color-ink-tertiary);
+}
+
+.pattern-num {
+  font-variant-numeric: var(--pattern-numeric);
+}
+
+.pattern-latin-tight {
+  letter-spacing: var(--ls-1);
+}
+
+.pattern-longread {
+  line-height: var(--lh-4);
+}
+
+.pattern-mono {
+  font-family: var(--pattern-font-mono);
+}
