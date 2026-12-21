@@ -119,6 +119,17 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 
 `deriveState(base, step)` 返回 `{ ink, alpha, solid, mix }`：底的实际 CIE L* ≥ 50 用黑墨、否则白墨；四档 alpha 统一为 disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%。
 
+需要把某个中性实色墨换成同一中性面上的等价 alpha 墨时，用 `solveAlphaInk(ink, face)`：
+
+```js
+import { solveAlphaInk } from '@ultime/core'
+
+const { ink, alpha, reading, contrast } = solveAlphaInk('#4F4F4F', '#EEEEEE')
+// ink = '#000000'；composite(ink, alpha, face) 的读数 = reading = '#4F4F4F'
+```
+
+它只是已知「墨 + 面」的计算 helper：只保证在这个面上合成读数等于传入的实色墨（从而对比度一致）；换面要重算。它不产 token、不进语义表，也不替代按色族反解的 `tone.*.solid.foreground`。彩色背景不能用这个 helper。
+
 颜色模式由 `color-scheme` 解析：缺省跟随系统，显式选择只改语境。
 
 ```html
@@ -158,7 +169,7 @@ const { ink, alpha, solid, mix } = deriveState('#707070', 'hover')
 
 | 入口 | 提供 |
 |---|---|
-| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK` / 树工具 / 合同 / 版本 |
+| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `solveAlphaInk` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK` / 树工具 / 合同 / 版本 |
 | `@ultime/core/exporters` | `treeToCss` / `treeToJson` / `treeToDtcg`；只读树 |
 | `@ultime/core/tools` | 统一管线 `resolveThemeConfig` / `exportTheme` / `exportThemeArtifacts`；构建计划 `planProject`；产物出口 `exportTokens` / `emitTokens`；选择 / 派生 `selectBuild` / `selectTree` / `deriveTree`；默认值；配置校验；语义表模板 / `exportSemantics` / `semanticsToCss` |
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验映射 / 预览 / 导出；选择 / 派生 API 由 tools 提供并 re-export；渐变判断：`planGradient` |

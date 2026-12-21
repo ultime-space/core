@@ -10,7 +10,7 @@
 
 | 入口 | 提供 | 形态 |
 |---|---|---|
-| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK` / 树工具 / 合同 / 版本 | 编译 JS；零第三方运行时依赖 |
+| `@ultime/core` | `buildCore` / `buildManifest` / `bakeLight` / `solveLight` / `planGradient` / `solveInk` / `solveLine` / `solveAlphaInk` / `neutralAxisPath` / `deriveNeutralAxis` / `deriveState` / `STATE_ALPHA` / `STATE_INK` / 树工具 / 合同 / 版本 | 编译 JS；零第三方运行时依赖 |
 | `@ultime/core/exporters` | `treeToCss` / `treeToJson` / `treeToDtcg` | 只读树 |
 | `@ultime/core/tools` | 统一管线：`resolveThemeConfig` / `exportTheme` / `exportThemeArtifacts`；构建计划 `planProject`；产物出口 `exportTokens` / `emitTokens`；选择 / 派生 `selectBuild` / `selectTree` / `deriveTree`；默认值 `THEME_DEFAULTS`；配置校验 / 语义表模板 / `exportSemantics` / `semanticsToCss` | 无文件 IO |
 | `@ultime/core/studio` | 无头配置器定义：字段 / 预设 / 校验 / 预览 / 导出；选择：`selectBuild` / `selectTree`；派生：`deriveTree`；渐变判断：`planGradient` | 依赖 `@ultime/studio` |
@@ -31,6 +31,7 @@
 ## 派生入口
 
 - `solveInk({ face, target: { target, gate? }, path, dir, verify?, bestEffort? })` → hex：沿轴取满足目标的第一格；`dir: 'dark'` 向黑极、`'light'` 向白极；`verify` 是复核面的门槛；无解默认报错，`bestEffort` 取轴端值。`solveLine` 同签名。
+- `solveAlphaInk(ink, face)` → `{ ink, alpha, reading, face, contrast }`：给定中性实色墨与已知中性实色面，求同面等价的黑 / 白 alpha 载体；只做这一对「墨 + 面」的换算，不产 token、不进语义表，换面重算。
 - `neutralAxisPath()` → `{ top, bottom, at(lstar) }`：`top` / `bottom` 是 CIE L* 域，`at` 返回轴上的 hex；官方产物取无偏色轴。
 - `deriveNeutralAxis({ tintHue?, tintChroma? })` → 10 档 hex：仅供下游偏色轴使用；官方产物不传 tint。
 - `deriveState(base, step)` → `{ ink, alpha, solid, mix }`：按底的实际 CIE L* ≥ 50 选黑墨、否则白墨；alpha 为 disabled 3.5% / hover 6.5% / selected 9.5% / pressed 12.5%。官方同侧四态直接读 `state.*`。

@@ -59,8 +59,9 @@ export interface FaceCarrier {
 
 /**
  * 读数与声明底重合（封顶 / 封底）时载体退化为实色（alpha 1），读数承诺不变。
+ * 面与等价 alpha 墨共用这条灰度载体解算。
  */
-function solveCarrier(reading: string, base: string): FaceCarrier {
+export function solveCarrier(reading: string, base: string): FaceCarrier {
   const c = parseHex(reading)[0]
   const s = parseHex(base)[0]
   if (c === s) return { reading, base, ink: reading, alpha: 1 }

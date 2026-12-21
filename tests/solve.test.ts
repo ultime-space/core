@@ -4,7 +4,8 @@ import { buildCore, type CoreResult } from '../src/build'
 import { deriveFaces } from '../src/model/color/face'
 import { neutralAxisPath, solveInk } from '../src/model/color/solve'
 import { INK_TARGETS, LINE_TARGETS } from '../src/model/color/targets'
-import { contrast, lstar } from '../src/model/color/math'
+import { composite, contrast, lstar } from '../src/model/color/math'
+import { solveAlphaInk } from '../src/index'
 
 const faceOf = (result: CoreResult, name: string): { light: string; dark: string } => {
   const node = (result.tree.color as Record<string, any>).surface[name]
@@ -114,5 +115,45 @@ describe('core 3.0 · WCAG 目标与解算（ceiling）', () => {
     expect(worstRows.every((row) => row.level === 'pass')).toBe(true)
     const lineRows = result.color.report.filter((row) => row.id === 'line-target')
     expect(lineRows.every((row) => row.level === 'pass')).toBe(true)
+  })
+})
+
+describe('solveAlphaInk · 中性实色墨的等价 alpha 载体', () => {
+  const result = buildCore()
+  const color = result.tree.color as Record<string, any>
+  const faces = ['canvas', 'raised', 'float', 'inset', 'paper'] as const
+  const levels = ['primary', 'secondary', 'tertiary', 'disabled'] as const
+
+  it('在声明面上合成后的读数等于实色墨', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      for (const level of levels) {
+        for (const faceName of faces) {
+          const solid = color.ink[level].$value[mode].hex
+          const face = faceOf(result, faceName)[mode]
+          const carrier = solveAlphaInk(solid, face)
+          expect(carrier.ink).toBe(mode === 'light' ? '#000000' : '#FFFFFF')
+          expect(carrier.reading).toBe(solid)
+          expect(carrier.face).toBe(face)
+          expect(composite(carrier.ink, carrier.alpha, face)).toBe(solid)
+          expect(carrier.contrast).toBe(contrast(solid, face))
+        }
+      }
+    }
+  })
+
+  it('墨与面同色时退化为 alpha 1，输入支持小写与缩写六位色', () => {
+    expect(solveAlphaInk('#7a7a7a', '#7A7A7A')).toEqual({
+      ink: '#7A7A7A',
+      alpha: 1,
+      reading: '#7A7A7A',
+      face: '#7A7A7A',
+      contrast: 1,
+    })
+    expect(solveAlphaInk('#fff', '#fff').reading).toBe('#FFFFFF')
+  })
+
+  it('只接受中性灰实色；彩色墨 / 面不能伪装成黑白 alpha 载体', () => {
+    expect(() => solveAlphaInk('#4F4F4F', '#7A3B1A')).toThrow(/中性灰/)
+    expect(() => solveAlphaInk('#4F4F4F', '#EEEEEE80')).toThrow(/实色/)
   })
 })
