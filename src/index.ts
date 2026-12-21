@@ -18,8 +18,10 @@ export {
 } from './model/color/gradient'
 export {
   neutralAxisPath,
+  solveAlphaInk,
   solveInk,
   solveLine,
+  type AlphaInkEquivalent,
   type AxisInkInput,
   type AxisPath,
   type InkTarget,

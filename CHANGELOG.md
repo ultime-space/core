@@ -9,6 +9,7 @@
 - `@ultime/core/patterns/{core,layout,surface,content,native-text,radius}.css` 六个可选静态 CSS 文件与对应的包导出；`files` / `sideEffects` / 发布必含文件同步加入 patterns。
 - 10 个文字角色、4 个修饰角色、16 个布局 / 面 / 内容 class 与 9 个普通圆角 class；文字角色绑定既有字号 / 行高 / 字距 / 墨 token 与 `400 / 500 / 600` 字重常量。标题角色按字号分层：`hero` / `display` 400，`page` / `card` / `nav` 500，600 只留给强调。
 - `layout.css` 新增 `pattern-layout-reading` 居中阅读列与 `--pattern-reader-max` 默认 `45rem`；长文文档用它收窄，文字仍在列内左对齐。
+- 新增 `solveAlphaInk(ink, face)` 纯计算 helper：给定中性实色墨与已知中性实色面，反解等价的黑 / 白 alpha 载体并返回合成读数与对比度；不产 token、不进语义表，换面需重算。
 - patterns 自己持有官方主字体栈 `--pattern-font` 与 mono 栈 `--pattern-font-mono` 默认值；Core 的 `font.family` / `font.mono` 继续服务 token-only 消费方。
 - `native-text.css` 使用 `:where(...)` 零特异性映射内容标签与最小块距；文件显式引入后作用于整页，不覆盖表单与 UA 控件。
 - 普通 `border-radius` 基线 `pattern-radius-1..9`；角形（超椭圆 / 连续曲率）应用层不在本版。

@@ -2,13 +2,13 @@
  * 感知反解：文字墨 / 线的规范值 = 中性轴上实色——沿轴路径按 8-bit 格扫描，
  * 取「不小于目标的第一格」（ceiling，靠近声明底的一侧）。
  * 官方只保留 WCAG 2.x：target 是设计目标，gate 是复核面门槛；
- * 等价 alpha 配方（模式墨 + α）是同一解算的另一种载体，由消费方按需换算。
+ * 等价 alpha 配方（模式墨 + α）是同一解算的另一种载体，用 solveAlphaInk 按声明面换算。
  * 只在中性轴上反解，不存解出的 hex 常量表。
  */
 
 import { okL, AXIS_L } from './axis'
-import { POLE_DARK_LSTAR } from './face'
-import { clamp, contrast, lstar } from './math'
+import { solveCarrier, POLE_DARK_LSTAR } from './face'
+import { clamp, contrast, lstar, parseHex, toHex } from './math'
 import { chromaMax, oklchToHex } from './oklch'
 import type { ContrastTarget } from './targets'
 
@@ -76,6 +76,48 @@ export function solveInk({ face, target, path, dir, verify = [], bestEffort = fa
 
 /** 线：同一反解机制，锚定面与档位由调用方给。 */
 export const solveLine = solveInk
+
+/** 等价 alpha 墨：给中性实色墨与已知中性实色面，反解黑 / 白载体与 alpha。 */
+export interface AlphaInkEquivalent {
+  /** alpha 载体墨色：黑或白；墨与面同色时退化为该实色（alpha 1）。 */
+  ink: string
+  /** 载体透明度 0–1。 */
+  alpha: number
+  /** 叠在 face 上后的读数；等于传入的 ink。 */
+  reading: string
+  /** 声明中性实色面。 */
+  face: string
+  /** 在声明面上合成后的 WCAG 对比度。 */
+  contrast: number
+}
+
+/**
+ * 在中性实色面上，反解与中性实色墨等价的 alpha 载体。
+ * 只负责这一对「墨 + 面」的等价；换面需重算，不进入 token 表或语义表。
+ */
+export function solveAlphaInk(ink: string, face: string): AlphaInkEquivalent {
+  const neutral = (value: string, name: string): string => {
+    if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
+      throw new Error(`solveAlphaInk：${name} 必须是 #RRGGBB 或 #RGB 实色`)
+    }
+    const [r, g, b] = parseHex(value)
+    if (![r, g, b].every(Number.isFinite) || r !== g || g !== b) {
+      throw new Error(`solveAlphaInk：${name} 必须是中性灰（r = g = b）`)
+    }
+    return toHex([r, g, b])
+  }
+
+  const solid = neutral(ink, 'ink')
+  const base = neutral(face, 'face')
+  const carrier = solveCarrier(solid, base)
+  return {
+    ink: carrier.ink,
+    alpha: carrier.alpha,
+    reading: carrier.reading,
+    face: base,
+    contrast: contrast(carrier.reading, base),
+  }
+}
 
 /**
  * 实心填充：按配对前景目标反解 tone（方向随模式），色相 / 彩度系数保持；

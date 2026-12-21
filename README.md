@@ -98,7 +98,7 @@ solveLight({ form: 'concave', depth: 3, mode: 'dark' })
 
 ## 版本与兼容
 
-- 3.3.0：发行包新增可选官方应用层 patterns（六个静态 CSS 显式出口）：文字角色、修饰角色、官方字体栈、静态布局 / 面 / 内容、原生文本映射与普通圆角；token 树、`schemaVersion` 与现有 JS 出口不变。详见 [CHANGELOG.md](./CHANGELOG.md)。
+- 3.3.0：发行包新增可选官方应用层 patterns（六个静态 CSS 显式出口）：文字角色、修饰角色、官方字体栈、静态布局 / 面 / 内容、原生文本映射与普通圆角；另新增 `solveAlphaInk` 等价 alpha 墨计算 helper（不产 token）。token 树、`schemaVersion` 与既有 JS 出口行为不变。详见 [CHANGELOG.md](./CHANGELOG.md)。
 - 3.2.0：新增连续曲率 / 超椭圆两套 utils，收敛语义表职责；token 与旧函数行为不变。
 - 3.1.0：颜色模型补缺——CAM16 运行时色相校正（轴 / 族按锚点 H 校正并复解 L* 或对比目标）、
   CIE L* 彩度包络统一轴 / 族 / tint、`kernel.json.color.audit`（summary / coverage / issues）与
