@@ -11,6 +11,11 @@ import type { SeedInput } from '../seed'
 import { SEMANTICS_TEMPLATES, type SemanticsConfig } from './semantics'
 import type { TokenPlatform } from './tokens'
 
+export interface CssConfig {
+  /** `tokens.css` 的减动效块开关；缺省 `true` 保持现行输出。 */
+  reducedMotion?: boolean
+}
+
 export interface TokensConfig {
   /** 内联 seed，或相对配置文件的路径（路径由 CLI 读取后再传入） */
   seed?: SeedInput | string
@@ -19,6 +24,8 @@ export interface TokensConfig {
   semantics?: SemanticsConfig
   /** CSS 颜色编译目标；省略 = `oklch`。 */
   colorFormat?: ColorFormat
+  /** CSS 出口选项；省略 = 全部缺省。 */
+  css?: CssConfig
 }
 
 export interface UltimeConfig {
@@ -31,7 +38,8 @@ export interface UltimeConfig {
 }
 
 const TOP_KEYS = new Set(['$schema', 'tokens', 'selection', 'derivation'])
-const TOKEN_KEYS = new Set(['seed', 'platforms', 'output', 'semantics', 'colorFormat'])
+const TOKEN_KEYS = new Set(['seed', 'platforms', 'output', 'semantics', 'colorFormat', 'css'])
+const CSS_KEYS = new Set(['reducedMotion'])
 const PLATFORMS: ReadonlySet<string> = new Set(['css', 'json', 'dtcg'])
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -60,7 +68,21 @@ export function validateConfig(config: UltimeConfig): string[] {
 
   for (const key of Object.keys(tokens)) {
     if (!TOKEN_KEYS.has(key)) {
-      issues.push(`tokens 未知字段：${key}（可用：seed / platforms / output / semantics / colorFormat）`)
+      issues.push(`tokens 未知字段：${key}（可用：seed / platforms / output / semantics / colorFormat / css）`)
+    }
+  }
+
+  if (tokens.css !== undefined) {
+    if (!isObject(tokens.css)) {
+      issues.push('tokens.css 必须是对象')
+    } else {
+      const css = tokens.css as Record<string, unknown>
+      for (const key of Object.keys(css)) {
+        if (!CSS_KEYS.has(key)) issues.push(`tokens.css 未知字段：${key}（可用：reducedMotion）`)
+      }
+      if (css.reducedMotion !== undefined && typeof css.reducedMotion !== 'boolean') {
+        issues.push('tokens.css.reducedMotion 必须是布尔值')
+      }
     }
   }
 

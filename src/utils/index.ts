@@ -7,6 +7,7 @@ export { cornerGeometry, pathToString, squirclePath, squirclePathData } from './
 export { pathBounds, pathLength, samplePath } from './path'
 export { curvatureArc, curvatureCorner, curvaturePath, curvatureRectPath, curvatureSpan } from './curvature'
 export { superellipseCorner, superellipsePath, superellipseRectPath } from './superellipse'
+export * from './contrast'
 export type {
   Bounds,
   CornerGeometry,

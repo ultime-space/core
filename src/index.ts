@@ -12,6 +12,11 @@ export * from './build'
 export {
   GRADIENT_RULES,
   planGradient,
+  sampleGradientContrast,
+  GRADIENT_CONTRAST_SAMPLES,
+  type GradientContrastInput,
+  type GradientContrastPoint,
+  type GradientContrastResult,
   type GradientInput,
   type GradientPlan,
   type GradientRules,

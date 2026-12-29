@@ -15,6 +15,7 @@ import {
   AXIS_L,
   chromaEnvelope,
   chromaRatioAt,
+  createTintAt,
   deriveRoleAxes,
   okL,
   toneForLstar,
@@ -89,6 +90,8 @@ export interface FamilyMode {
   bareInk: { weak: string; base: string; strong: string }
   /** 族线三档（平台面）：结构 15 / 控件 30 / 强边界 45 Lc。 */
   bareLine: { weak: string; base: string; strong: string }
+  /** 自动前景选择结果（仅锁定填充、未锁前景时存在）：两端端点是否满足配对目标。 */
+  autoForegroundOk?: boolean
 }
 
 export interface Family {
@@ -96,6 +99,8 @@ export interface Family {
   light: FamilyMode
   dark: FamilyMode
   meta: { hue: number; chromaRatio: number }
+  /** 锁定槽位状态（seed.color.locks）；未锁定任何槽位时省略。 */
+  locked?: { fill: boolean; foreground: boolean }
 }
 
 const FAMILY_CHROMA_FACTOR = AXIS_CHROMA_FACTOR
@@ -127,6 +132,8 @@ function deriveFamily({
   chromaFloor = 0,
   targetH = null,
   onHue,
+  lockedFill = null,
+  lockedForeground = null,
 }: {
   name: string
   role: 'brand' | 'neutral' | 'semantic'
@@ -150,6 +157,10 @@ function deriveFamily({
   targetH?: number | null
   /** 色相审计收集器；只收校正范围内的值。 */
   onHue?: (entry: HueAuditEntry) => void
+  /** 锁定填充：原样输出，跳过求解、色相校正与白极回退。 */
+  lockedFill?: string | null
+  /** 锁定配对前景：原样输出（配对审计仍按实际值）。 */
+  lockedForeground?: string | null
 }): { family: Family; solved: { light: boolean; dark: boolean } } {
   const baseFactor = role === 'neutral' ? 0 : clamp(chromaRatio, 0, 1)
   const floor = role === 'neutral' ? 0 : clamp(chromaFloor, 0, 1)
@@ -180,7 +191,11 @@ function deriveFamily({
 
     let fill: string
     let solved = true
-    if (role === 'neutral' && neutralFill) {
+    let autoForegroundOk: boolean | undefined
+    if (lockedFill != null) {
+      /* 锁定填充：原样输出；依赖槽位按实际值重算，不走求解与色相校正。 */
+      fill = lockedFill
+    } else if (role === 'neutral' && neutralFill) {
       fill = neutralFill[mode]
     } else if (targetH != null) {
       const baseFill = fillAt(hue)
@@ -205,6 +220,17 @@ function deriveFamily({
       const result = fillAt(hue)
       fill = result.hex
       solved = result.solved
+    }
+
+    /* 前景：锁定 > 自动（仅锁定填充时）> 同侧端点。自动取两端点中对比更高者。 */
+    let foreground = onColor
+    if (lockedForeground != null) {
+      foreground = lockedForeground
+    } else if (lockedFill != null) {
+      const first = contrast(onColors.light, fill)
+      const second = contrast(onColors.dark, fill)
+      foreground = first >= second ? onColors.light : onColors.dark
+      autoForegroundOk = Math.max(first, second) >= pairTarget
     }
 
     /* 柔和底 = 主色 15% 叠平台面（实色合成）。 */
@@ -270,7 +296,7 @@ function deriveFamily({
       mode: {
         side,
         fill,
-        foreground: onColor,
+        foreground,
         soft,
         ink: inkTrio(soft, [], 'soft.ink'),
         bareInk: inkTrio(worstInkFace[mode], [{ face: extremeFace[mode], wcag: 4.5 }], 'bare.ink'),
@@ -279,13 +305,22 @@ function deriveFamily({
           base: solveInkValue('bare.line.base', lineAnchor[mode], LINE_TARGETS.control, []),
           strong: solveInkValue('bare.line.strong', lineAnchor[mode], LINE_TARGETS.strong, []),
         },
+        ...(autoForegroundOk === undefined ? {} : { autoForegroundOk }),
       },
     }
   }
   const light = perMode('light')
   const dark = perMode('dark')
   return {
-    family: { name, light: light.mode, dark: dark.mode, meta: { hue, chromaRatio: baseFactor } },
+    family: {
+      name,
+      light: light.mode,
+      dark: dark.mode,
+      meta: { hue, chromaRatio: baseFactor },
+      ...(lockedFill != null || lockedForeground != null
+        ? { locked: { fill: lockedFill != null, foreground: lockedForeground != null } }
+        : {}),
+    },
     solved: { light: light.solved, dark: dark.solved },
   }
 }
@@ -614,13 +649,25 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     throw new Error('color.onSide 必须是 { light, dark }；0.4.0 起不再接受字符串 / auto')
   }
 
+  /* 可选输入：中性渗色（全局一组）与锁定槽位。缺省走原有路径，输出不变。 */
+  const tint = seed.neutralTint && seed.neutralTint.chroma > 0 ? seed.neutralTint : null
+  const tintAt = tint ? createTintAt(tint.hue, tint.chroma) : null
+  const locks = seed.locks ?? {}
+  const slot = (name: Exclude<keyof typeof locks, undefined>): string | null => {
+    const value = locks[name]
+    return typeof value === 'string' ? value : null
+  }
+  const inkLocked = slot('ink.primary')
+  const lockedFill = slot('tone.primary.solid.fill')
+  const lockedForeground = slot('tone.primary.solid.foreground')
+
   /* seed 色相按 OKLCH hue；品牌锚点明度 = lightness × 100。 */
   const accentTone = clamp(seed.lightness * 100, 0, 100)
   const accentHue = seed.primaryHue
 
-  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 官方中性轴）；再按 CAM16 锚点校正。 */
+  /* 色轴：五角色全量预生成（accent 由原色驱动，default = 中性轴可选渗色）；再按 CAM16 锚点校正。 */
   const hueEntries: HueAuditEntry[] = []
-  const rawAxes = deriveRoleAxes({ accentHue, semantics: seed.semantics })
+  const rawAxes = deriveRoleAxes({ accentHue, semantics: seed.semantics, tint })
   const accentAxisTarget = anchorHue(accentHue, AXIS_CHROMA_FACTOR, accentTone)
   const semanticTargets: Record<string, { axis: number; family: number }> = {}
   for (const [name, semantic] of Object.entries(seed.semantics)) {
@@ -661,7 +708,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     return result.family
   }
 
-  const faceSet = deriveFaces()
+  const faceSet = deriveFaces(tintAt)
   const canvasLight = faceSet.light.canvas
   const canvasDark = faceSet.dark.canvas
   const faceValue = (light: FaceCarrier, dark: FaceCarrier, base: string): FaceValue => ({
@@ -717,31 +764,28 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
   }
 
   /* 墨：对最不利面反解；门槛在实测极值面上复核（按实际面栈取最暗 / 最亮）。 */
-  const inkPath = neutralAxisPath()
+  const inkPath = neutralAxisPath(tint ? { tintHue: tint.hue, tintChroma: tint.chroma } : {})
   const ink = Object.fromEntries(
-    (['primary', 'secondary', 'tertiary', 'disabled'] as const).map((level) => [
-      level,
-      mode(
-        color(
-          solveInk({
-            face: worstInkFace.light,
-            target: INK_TARGETS[level],
-            path: inkPath,
-            dir: 'dark',
-            verify: [{ face: extremeFace.light, wcag: INK_TARGETS[level].gate }],
-          }),
-        ),
-        color(
-          solveInk({
-            face: worstInkFace.dark,
-            target: INK_TARGETS[level],
-            path: inkPath,
-            dir: 'light',
-            verify: [{ face: extremeFace.dark, wcag: INK_TARGETS[level].gate }],
-          }),
-        ),
-      ),
-    ]),
+    (['primary', 'secondary', 'tertiary', 'disabled'] as const).map((level) => {
+      const solved = {
+        light: solveInk({
+          face: worstInkFace.light,
+          target: INK_TARGETS[level],
+          path: inkPath,
+          dir: 'dark',
+          verify: [{ face: extremeFace.light, wcag: INK_TARGETS[level].gate }],
+        }),
+        dark: solveInk({
+          face: worstInkFace.dark,
+          target: INK_TARGETS[level],
+          path: inkPath,
+          dir: 'light',
+          verify: [{ face: extremeFace.dark, wcag: INK_TARGETS[level].gate }],
+        }),
+      }
+      const pick = (mode: 'light' | 'dark'): string => (level === 'primary' && inkLocked ? inkLocked : solved[mode])
+      return [level, mode(color(pick('light')), color(pick('dark')))]
+    }),
   ) as Record<'primary' | 'secondary' | 'tertiary' | 'disabled', ModeValue<ColorValue>>
 
   /* 线：锚定平台面，感知目标反解。 */
@@ -765,7 +809,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     lineAnchor,
   }
   const primary =
-    seed.chromaRatio > 0
+    seed.chromaRatio > 0 || lockedFill != null
       ? collect(
           'primary',
           deriveFamily({
@@ -780,6 +824,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
             onHue: (entry) => hueEntries.push(entry),
             ...familyContext,
             neutralFill: null,
+            lockedFill,
+            lockedForeground,
           }),
         )
       : collect(
@@ -793,6 +839,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
             pairTarget: PAIR_FOREGROUND.brand,
             ...familyContext,
             neutralFill: { light: ink.primary.light.hex, dark: ink.primary.dark.hex },
+            lockedForeground,
           }),
         )
   const families: Record<string, Family> = { primary }
@@ -877,7 +924,8 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     })
   }
 
-  /* 对比行：实测对 target；低于 target 但过 gate 记 warn，低于 gate 记 deviation。 */
+  /* 对比行：实测对 target；低于 target 但过 gate 记 warn，低于 gate 记 deviation。
+   * 锁定槽位的行不进入 deviation：低于 target 时记 warn 并带固定槽位原因。 */
   const pushPerceptual = (row: {
     id: string
     token: string
@@ -886,10 +934,16 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
     bg: string
     target: { target: number; gate?: number }
     mode: 'light' | 'dark'
+    locked?: { reason: string }
   }) => {
     const ratio = +contrast(row.hex, row.bg).toFixed(2)
     const gate = row.target.gate ?? row.target.target
-    const level: ReportLevel = classifyContrast(ratio, row.target.target, gate)
+    let level: ReportLevel = classifyContrast(ratio, row.target.target, gate)
+    let reason: string | undefined
+    if (row.locked && level !== 'pass') {
+      level = 'warn'
+      reason = row.locked.reason
+    }
     report.push({
       id: row.id,
       token: row.token,
@@ -901,6 +955,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
       level,
       mode: row.mode,
       pair: `${row.token} @ ${row.against}`,
+      ...(reason ? { reason } : {}),
     })
   }
 
@@ -994,8 +1049,14 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
           mode,
         })
       }
-      /* 配对前景：实心面按角色门槛（品牌 / 中性 4.5、语义 3.0）。 */
+      /* 配对前景：实心面按角色门槛（品牌 / 中性 4.5、语义 3.0）；锁定槽位只 warn。 */
       const pairTarget = name === 'primary' ? PAIR_FOREGROUND.brand : PAIR_FOREGROUND.semantic
+      const fgLocked =
+        name === 'primary' && family.locked
+          ? {
+              reason: family.locked.foreground ? '固定槽位：配对前景为声明固定值' : '固定槽位：自动前景未达配对目标',
+            }
+          : undefined
       pushPerceptual({
         id: 'tone-foreground',
         token: `tone.${name}.solid.foreground`,
@@ -1004,8 +1065,9 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
         bg: f.fill,
         target: { target: pairTarget },
         mode,
+        locked: fgLocked,
       })
-      /* 填充作为图元对画布 ≥3:1。 */
+      /* 填充作为图元对画布 ≥3:1；锁定填充只 warn。 */
       pushPerceptual({
         id: 'tone-fill-graphic',
         token: `tone.${name}.solid.fill`,
@@ -1014,6 +1076,7 @@ export function deriveColor(seed: ColorSeed, ambientColor: string | null = null)
         bg: mode === 'light' ? faceSet.light.canvas : faceSet.dark.canvas,
         target: { target: CONTRAST.graphic },
         mode,
+        locked: name === 'primary' && family.locked?.fill ? { reason: '固定槽位：填充为声明固定值' } : undefined,
       })
     }
   }

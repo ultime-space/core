@@ -3,9 +3,12 @@
  * 浅色第 n 级 = 白极 ÷ 级比^n，深色 = 黑极 × 级比^n，在对比度空间（WCAG 相对亮度 + 0.05）
  * 里解算后反解回 sRGB。浮层 = 声明底 × 级比（浅封顶平台面）、凹陷 = 声明底 ÷ 级比（深封底画布）、
  * 纸面独立不进阶梯。面 = 合成读数（规范值）+ alpha 载体（叠声明底），不发第二套实色值。
+ *
+ * 阶梯先在无彩灰上解算；`tintAt` 可选——把灰面的读数染成同 CIE L* 的渗色值，
+ * alpha 载体的墨色与数值保持从灰值解出的结果（载体不染）。纸面不渗色。
  */
 
-import { clamp, parseHex, relLum, toHex } from './math'
+import { clamp, lstar, parseHex, relLum, toHex } from './math'
 
 /** 白极：纸面可用带（明度 97–100）取一半余量。 */
 export const POLE_LIGHT = '#FBFBFB'
@@ -84,11 +87,18 @@ export interface FaceSet {
   paper: string
 }
 
-export function deriveFaces(): {
+export function deriveFaces(tintAt: ((lstar: number) => string) | null = null): {
   light: FaceSet
   dark: FaceSet
 } {
-  /* 阶梯先在对比度空间的无彩灰上解；官方面不带 tint。 */
+  /* 阶梯先在对比度空间的无彩灰上解；tint 只染读数，不染载体与纸面。 */
+  const tinted = (grayHex: string): string => (tintAt ? tintAt(lstar(grayHex)) : grayHex)
+  const carrier = (readingGray: string, baseGray: string): FaceCarrier => {
+    const solved = solveCarrier(readingGray, baseGray)
+    const reading = tinted(readingGray)
+    return reading === readingGray ? solved : { ...solved, reading }
+  }
+
   const lightCanvas = grayAt(w(POLE_LIGHT) / FACE_LEVEL_RATIO)
   const lightRaised = POLE_LIGHT
   const lightFloat = stepFace(lightRaised, 'up')
@@ -99,19 +109,19 @@ export function deriveFaces(): {
   const darkInset = stepFace(darkCanvas, 'down')
 
   const light: FaceSet = {
-    canvas: lightCanvas,
-    raised: solveCarrier(lightRaised, lightCanvas),
-    float: solveCarrier(lightFloat, lightRaised),
-    floatPaper: solveCarrier(stepFace(PAPER_LIGHT, 'up'), PAPER_LIGHT),
-    inset: solveCarrier(lightInset, lightCanvas),
+    canvas: tinted(lightCanvas),
+    raised: carrier(lightRaised, lightCanvas),
+    float: carrier(lightFloat, lightRaised),
+    floatPaper: carrier(stepFace(PAPER_LIGHT, 'up'), PAPER_LIGHT),
+    inset: carrier(lightInset, lightCanvas),
     paper: PAPER_LIGHT,
   }
   const dark: FaceSet = {
-    canvas: darkCanvas,
-    raised: solveCarrier(darkRaised, darkCanvas),
-    float: solveCarrier(darkFloat, darkRaised),
-    floatPaper: solveCarrier(stepFace(PAPER_DARK, 'up'), PAPER_DARK),
-    inset: solveCarrier(darkInset, darkCanvas),
+    canvas: tinted(darkCanvas),
+    raised: carrier(darkRaised, darkCanvas),
+    float: carrier(darkFloat, darkRaised),
+    floatPaper: carrier(stepFace(PAPER_DARK, 'up'), PAPER_DARK),
+    inset: carrier(darkInset, darkCanvas),
     paper: PAPER_DARK,
   }
   return { light, dark }

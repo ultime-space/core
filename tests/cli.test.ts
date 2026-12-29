@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { parseArgs, runCli, type CliContext } from '@ultime/cli'
 import { createCoreSpec } from '../src/cli/spec.ts'
 import { readSeedFile } from '../src/cli/config-file.ts'
+import { buildCore, buildManifest } from '../src/build.ts'
 import { runBuild } from '../src/cli/commands/build.ts'
+import { runContrast } from '../src/cli/commands/contrast.ts'
 import { runInit } from '../src/cli/commands/init.ts'
 import { runInspect } from '../src/cli/commands/inspect.ts'
 import { runSchema } from '../src/cli/commands/schema.ts'
@@ -191,5 +193,46 @@ describe('core cli · schema', () => {
     expect(runSchema(ctx, false)).toBe(0)
     expect(out.join('\n')).toContain('seed ·')
     expect(out.join('\n')).toContain('出口 ·')
+  })
+})
+
+describe('core cli · contrast', () => {
+  it('--json 输出档位对比行，与 kernel 审计同源', () => {
+    const dir = tempDir()
+    const configPath = writeConfig(dir, { tokens: { seed: {}, platforms: ['css'], output: 'tokens' } })
+    const { ctx, out } = collector(dir)
+    expect(runContrast(ctx, { configPath, json: true })).toBe(0)
+    const parsed = JSON.parse(out.join('\n')) as { rows: Array<Record<string, unknown>> }
+    const build = buildCore()
+    const expected = buildManifest(build).color.report.filter((row) => row.id === 'ink-contrast')
+    expect(parsed.rows).toEqual(expected)
+    expect(parsed.rows.length).toBeGreaterThan(0)
+  })
+
+  it('无 --json 输出人读行；配置缺失返回 1', () => {
+    const dir = tempDir()
+    const configPath = writeConfig(dir, { tokens: { seed: {}, platforms: ['css'], output: 'tokens' } })
+    const { ctx, out } = collector(dir)
+    expect(runContrast(ctx, { configPath, json: false })).toBe(0)
+    expect(out.join('\n')).toContain('ink.primary')
+    expect(runContrast(ctx, { configPath: path.join(dir, 'missing.json'), json: false })).toBe(1)
+  })
+})
+
+describe('core cli · inspect 显示锁定槽位与偏色', () => {
+  it('--json 带出 locks 与 neutralTint', () => {
+    const dir = tempDir()
+    const configPath = writeConfig(dir, {
+      tokens: {
+        seed: { color: { locks: { 'ink.primary': '#213346' }, neutralTint: { hue: 286, chroma: 0.013 } } },
+        platforms: ['css'],
+        output: 'tokens',
+      },
+    })
+    const { ctx, out } = collector(dir)
+    expect(runInspect(ctx, { configPath, json: true })).toBe(0)
+    const parsed = JSON.parse(out.join('\n')) as { locks: Record<string, string>; neutralTint: Record<string, number> }
+    expect(parsed.locks).toEqual({ 'ink.primary': '#213346' })
+    expect(parsed.neutralTint).toEqual({ hue: 286, chroma: 0.013 })
   })
 })

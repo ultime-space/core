@@ -24,6 +24,7 @@ export interface ThemeConfig {
     output: string
     semantics?: SemanticsConfig
     colorFormat?: ColorFormat
+    css?: { reducedMotion?: boolean }
   }
   /** 省略 = 全量（含 kernel.json） */
   selection?: SelectionConfig
@@ -56,6 +57,7 @@ function derive(config: ThemeConfig): ProjectBuild {
       output: config.tokens.output,
       semantics: config.tokens.semantics,
       colorFormat: config.tokens.colorFormat,
+      css: config.tokens.css,
     },
   })
 }
@@ -100,6 +102,7 @@ export function resolveThemeConfig(input: UltimeConfig = {}, options: { seed?: S
       platforms: tokens.platforms ?? THEME_DEFAULTS.tokens.platforms,
       output: tokens.output ?? THEME_DEFAULTS.tokens.output,
       colorFormat: tokens.colorFormat ?? THEME_DEFAULTS.tokens.colorFormat,
+      ...(tokens.css === undefined ? {} : { css: tokens.css }),
       ...(tokens.semantics === undefined ? {} : { semantics: tokens.semantics }),
     },
     ...(input.selection === undefined ? {} : { selection: input.selection as SelectionConfig }),

@@ -43,12 +43,12 @@ describe('core 3.1 · color.audit', () => {
     expect(audit.issues.hue).toEqual(sorted)
   })
 
-  it('manifest 带 color.audit，schema 9.0.0，两次构建逐字节相同', () => {
+  it('manifest 带 color.audit，schema 10.0.0，两次构建逐字节相同', () => {
     const first = JSON.stringify(buildManifest(buildCore()))
     const second = JSON.stringify(buildManifest(buildCore()))
     expect(first).toBe(second)
     const manifest = JSON.parse(first)
-    expect(manifest.schemaVersion).toBe('9.0.0')
+    expect(manifest.schemaVersion).toBe('10.0.0')
     expect(manifest.color.audit.summary).toBeDefined()
     expect(manifest.color.report).toHaveLength(134)
   })

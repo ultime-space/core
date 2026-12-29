@@ -19,6 +19,7 @@ export interface ProjectConfig {
   output: string
   semantics?: SemanticsConfig
   colorFormat: ColorFormat
+  css?: { reducedMotion?: boolean }
 }
 
 export interface PlannedArtifact extends OutputFile {
@@ -78,6 +79,7 @@ export function planProject(input: UltimeConfig, seed?: SeedInput): ProjectBuild
     output: tokens.output ?? DEFAULT_DIR,
     semantics: tokens.semantics,
     colorFormat: tokens.colorFormat ?? 'oklch',
+    ...(tokens.css === undefined ? {} : { css: tokens.css }),
   }
 
   const core = buildCore(inputSeed)
@@ -86,6 +88,7 @@ export function planProject(input: UltimeConfig, seed?: SeedInput): ProjectBuild
     platforms: config.platforms,
     output: config.output,
     colorFormat: config.colorFormat,
+    reducedMotion: config.css?.reducedMotion,
     manifest,
   })
   const diagnostics = contractDiagnostics(core)

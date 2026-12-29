@@ -175,7 +175,7 @@ function lightDark(light: string, dark: string): string {
   return `light-dark(${light}, ${dark})`
 }
 
-/** 模式值 → 一条 CSS 声明；嵌套的 var() 保持原样，交给浏览器解析。 */
+/** 模式值 → 一条 CSS 声明；`single` 给定时折叠为该侧单值（单模式出口），嵌套的 var() 保持原样。 */
 function cssModeValue(
   path: string[],
   token: Token,
@@ -183,8 +183,10 @@ function cssModeValue(
   format: ColorFormat,
   inkHex?: string,
   hexAlpha = true,
+  single?: 'light' | 'dark',
 ): string {
   if (token.$type === 'color') {
+    if (single) return cssColor(pair[single] as ColorValue, format, hexAlpha)
     return lightDark(
       cssColor(pair.light as ColorValue, format, hexAlpha),
       cssColor(pair.dark as ColorValue, format, hexAlpha),
@@ -194,6 +196,7 @@ function cssModeValue(
     const light = pair.light as ShadowValue
     const dark = pair.dark as ShadowValue
     assertSameShadowGeometry(path, light, dark)
+    if (single) return cssShadow(light, format, inkHex, undefined, hexAlpha)
     return cssShadow(light, format, inkHex, dark, hexAlpha)
   }
   throw new Error(`--${path.join('-')}: ${token.$type} 不支持模式值`)
@@ -258,7 +261,13 @@ const SECTION_TITLES: Record<string, string> = {
   motion: '动效（四轴）',
 }
 
-function header(colorFormat: ColorFormat): string {
+function header(colorFormat: ColorFormat, single?: 'light' | 'dark'): string {
+  const modeLine =
+    single === 'light'
+      ? '模式：仅浅色（单值输出）；无双值取色与模式切换块。'
+      : single === 'dark'
+        ? '模式：仅深色（单值输出）；无双值取色与模式切换块。'
+        : '模式：颜色与 highlight.key / shade.key 写成 light-dark(浅, 深)；无后缀变量就是唯一取值。'
   return `/* ============================================================================
    tokens.css — Ultime core
    ---------------------------------------------------------------------------
@@ -277,7 +286,7 @@ function header(colorFormat: ColorFormat): string {
            ? 'rgb()（兼容输出）'
            : 'hsl()（兼容输出，不用于派生）'
    }。
-   模式：颜色与 highlight.key / shade.key 写成 light-dark(浅, 深)；无后缀变量就是唯一取值。
+   ${modeLine}
    reduce：duration → 0.01ms、delay → 0s；loop 不归零，由组件显式停。
    ============================================================================ */`
 }
@@ -292,10 +301,26 @@ export interface CssOptions {
   include?: string[]
   /** 颜色编译目标：`oklch`（默认，基线支持时）或 `hex`（旧基线回退）。 */
   colorFormat?: ColorFormat
+  /** 减动效块开关；缺省 `true` 保持现行输出，`false` 时不输出 `prefers-reduced-motion` 块。 */
+  reducedMotion?: boolean
 }
 
-export function treeToCss(result: CoreResult, { include, colorFormat = 'oklch' }: CssOptions = {}): string {
-  const flat = flatten(result.tree).filter(({ path }) => !include || include.includes(path[0]))
+export function treeToCss(
+  result: CoreResult,
+  { include, colorFormat = 'oklch', reducedMotion = true }: CssOptions = {},
+): string {
+  const modes = result.seed.color.modes.length ? result.seed.color.modes : (['light', 'dark'] as const)
+  const single = modes.length === 1 ? modes[0]! : undefined
+  /* 声明底引用槽位（值为 token 路径的字符串元信息）不是合法 CSS 值；JSON / DTCG 保留。 */
+  const isBareRef = (path: string[], token: Token): boolean =>
+    token.$type === 'string' &&
+    path[0] === 'color' &&
+    path[1] === 'surface' &&
+    (path[2] === 'raised' || path[2] === 'float' || path[2] === 'inset') &&
+    path[3] === 'base'
+  const flat = flatten(result.tree).filter(
+    ({ path, token }) => !(include && !include.includes(path[0])) && !isBareRef(path, token),
+  )
   const inkHex = result.color.shadowInk.hex
   const [inkR, inkG, inkB] = parseHex(inkHex)
 
@@ -312,7 +337,7 @@ export function treeToCss(result: CoreResult, { include, colorFormat = 'oklch' }
     const value = token.$value
     if (isModeValue(value) && (token.$type === 'color' || token.$type === 'shadow')) {
       const pair = value as ModeValue<ColorValue | ShadowValue>
-      rootLines.push(`  ${name}: ${cssModeValue(path, token, pair, colorFormat, inkHex)};`)
+      rootLines.push(`  ${name}: ${cssModeValue(path, token, pair, colorFormat, inkHex, true, single)};`)
     } else {
       rootLines.push(`  ${name}: ${cssValue(path, token, { shadowInkHex: inkHex, colorFormat })};`)
     }
@@ -326,12 +351,10 @@ export function treeToCss(result: CoreResult, { include, colorFormat = 'oklch' }
       return `    ${name}: ${reset};`
     })
 
-  return `${header(colorFormat)}
-
-:root {
-  color-scheme: light dark;
-${rootLines.join('\n')}
-}
+  const scheme = single ?? 'light dark'
+  const modeBlocks =
+    single === undefined
+      ? `
 
 /* 显式选择只改语境；light-dark() 的取值随 color-scheme 解析。 */
 [data-color-mode="light"] {
@@ -340,13 +363,24 @@ ${rootLines.join('\n')}
 
 [data-color-mode="dark"] {
   color-scheme: dark;
-}
+}`
+      : ''
+  const reducedBlock = reducedMotion
+    ? `
 
 /* 减少动效：时长与延迟瞬时切换；loop 不归零，循环由组件显式停。 */
 @media (prefers-reduced-motion: reduce) {
   :root {
 ${reduced.join('\n')}
   }
-}
+}`
+    : ''
+
+  return `${header(colorFormat, single)}
+
+:root {
+  color-scheme: ${scheme};
+${rootLines.join('\n')}
+}${modeBlocks}${reducedBlock}
 `
 }

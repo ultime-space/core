@@ -8,8 +8,8 @@
  * 判断依据：色相距离决定中段是否穿过低彩度中心；端点色差与过渡长度决定台阶可见度。
  */
 
-import { mix, parseHex } from './math'
-import { toOklch } from './oklch'
+import { mix, parseHex, relLum, toHex } from './math'
+import { oklabToSrgb01, toOklch } from './oklch'
 
 export type GradientSpace = 'srgb' | 'oklch'
 export type GradientHueMethod = 'shorter' | 'longer'
@@ -164,4 +164,113 @@ export function planGradient(input: GradientInput): GradientPlan {
     contrastSampling,
     notes,
   }
+}
+
+/* ==========================================================================
+   渐变对比度采样（颜色语言 §4.8：文字对比不能默认只验两端）
+   ========================================================================== */
+
+/** 渐变路径上的一个采样点。 */
+export interface GradientContrastPoint {
+  /** 位置 0–1（0 = from，1 = to）。 */
+  position: number
+  hex: string
+  relLum: number
+}
+
+export interface GradientContrastInput {
+  /** 起点色，`#RRGGBB`。 */
+  from: string
+  /** 终点色，`#RRGGBB`。 */
+  to: string
+  /** 声明的插值空间；系统不承诺默认值（§4.8 第一条）。 */
+  space: GradientSpace
+  /** 极坐标空间的色相路径；缺省 shorter。 */
+  hueMethod?: GradientHueMethod
+  /** 采样点数（含两端，≥2）；缺省 65（64 段）。 */
+  samples?: number
+}
+
+export interface GradientContrastResult {
+  space: GradientSpace
+  hueMethod: GradientHueMethod
+  /** `endpoints`：同色相、两色标、路径在色域内，只验两端即可；否则整段采样。 */
+  sampling: GradientContrastSampling
+  /** 路径是否全程在 sRGB 色域内（oklch 逐点检查；srgb 插值恒在域内）。 */
+  inGamut: boolean
+  /** 相对亮度最高点（浅色墨的最不利点）。 */
+  lightest: GradientContrastPoint
+  /** 相对亮度最低点（深色墨的最不利点）。 */
+  darkest: GradientContrastPoint
+  /** 全部采样点，按位置升序。 */
+  points: GradientContrastPoint[]
+}
+
+/** 缺省采样点数：64 段 + 两端；8-bit 下已密于任何可表示台阶。 */
+export const GRADIENT_CONTRAST_SAMPLES = 65
+
+/** 色相距离低于此值视为同色相（§4.8 只验两端的前提之一）。 */
+const SAME_HUE_EPS = 0.5
+
+const GAMUT_EPS = 1e-4
+
+/** 极坐标色相插值：shorter 取最小夹角，longer 取另一条弧。 */
+function lerpHue(a: number, b: number, t: number, method: GradientHueMethod): number {
+  let delta = b - a
+  if (method === 'shorter') {
+    delta = ((delta + 540) % 360) - 180
+  } else {
+    const short = ((delta + 540) % 360) - 180
+    delta = short >= 0 ? short - 360 : short + 360
+  }
+  return (((a + delta * t) % 360) + 360) % 360
+}
+
+/**
+ * 按声明的插值空间采样渐变整段，取相对亮度极值点。
+ * `srgb` 是 gamma 空间逐通道插值（与 CSS 传统写法一致；`mix` 是线性 sRGB，不在此复用）；
+ * `oklch` 按色相路径逐点转换并检查越界。只做计算：不产 token、不拼 CSS。
+ */
+export function sampleGradientContrast({
+  from,
+  to,
+  space,
+  hueMethod = 'shorter',
+  samples = GRADIENT_CONTRAST_SAMPLES,
+}: GradientContrastInput): GradientContrastResult {
+  const count = Math.max(2, Math.trunc(samples))
+  const start = toOklch(from)
+  const end = toOklch(to)
+  const distance = hueDistanceOf(start.hue, end.hue)
+  const [ar, ag, ab] = parseHex(from)
+  const [br, bg, bb] = parseHex(to)
+
+  const points: GradientContrastPoint[] = []
+  let inGamut = true
+  for (let i = 0; i < count; i++) {
+    const position = i / (count - 1)
+    let hex: string
+    if (space === 'oklch') {
+      const tone = start.tone + (end.tone - start.tone) * position
+      const chroma = start.chroma + (end.chroma - start.chroma) * position
+      const hue = lerpHue(start.hue, end.hue, position, hueMethod)
+      const [r, g, b] = oklabToSrgb01({
+        L: tone / 100,
+        a: chroma * Math.cos((hue * Math.PI) / 180),
+        b: chroma * Math.sin((hue * Math.PI) / 180),
+      })
+      if (![r, g, b].every((v) => v >= -GAMUT_EPS && v <= 1 + GAMUT_EPS)) inGamut = false
+      hex = toHex([r, g, b].map((v) => Math.min(Math.max(v, 0), 1) * 255))
+    } else {
+      hex = toHex([ar + (br - ar) * position, ag + (bg - ag) * position, ab + (bb - ab) * position])
+    }
+    points.push({ position, hex, relLum: relLum(hex) })
+  }
+
+  /* 平级取先出现的一端；极值点位置是「最不利点在哪」的契约。 */
+  const lightest = points.reduce((a, b) => (b.relLum > a.relLum ? b : a))
+  const darkest = points.reduce((a, b) => (b.relLum < a.relLum ? b : a))
+  const sampling: GradientContrastSampling = distance < SAME_HUE_EPS && inGamut ? 'endpoints' : 'sample'
+
+  return { space, hueMethod, sampling, inGamut, lightest, darkest, points }
 }

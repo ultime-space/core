@@ -43,6 +43,8 @@ export function runInspect(ctx: CliContext, options: InspectOptions): number {
           artifacts: result.artifacts.map(({ path: file, bytes }) => ({ path: file, bytes })),
           platforms: build.config.platforms,
           modes: build.manifest.seed.color.modes,
+          locks: build.manifest.seed.color.locks ?? null,
+          neutralTint: build.manifest.seed.color.neutralTint ?? null,
           counts,
           contracts: { total: build.core.contracts.total, failed: build.core.contracts.failed },
           color: build.manifest.color.levels,

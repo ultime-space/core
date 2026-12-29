@@ -6,7 +6,7 @@
  * tint 偏色是参数不是第二个函数：两侧同 hue、彩度沿包络、极点自动收。
  */
 
-import { DEFAULT_SEED, type ColorSeed } from '../../seed'
+import { DEFAULT_SEED, NEUTRAL_TINT_CHROMA_MAX, type ColorSeed } from '../../seed'
 import { POLE_DARK_LSTAR } from './face'
 import { clamp, lstar } from './math'
 import { chromaMax, oklchToHex } from './oklch'
@@ -16,8 +16,8 @@ export const AXIS_L = [96, 91.5, 87, 82.5, 74.5, 66.5, 58.5, 47.5, 36.5, 26] as 
 
 export const AXIS_STEPS = 10
 
-/** tint 偏色彩度上限（两侧同 hue，极点沿包络自动收）。 */
-export const TINT_CHROMA_MAX = 0.02
+/** tint 偏色彩度上限；真源在 seed（`NEUTRAL_TINT_CHROMA_MAX`），此处兼容导出。 */
+export const TINT_CHROMA_MAX = NEUTRAL_TINT_CHROMA_MAX
 
 /** 角色彩度系数：彩度 = 色域上限 × 系数，深端不发黑优先。 */
 export const AXIS_CHROMA_FACTOR = 0.8
@@ -120,21 +120,36 @@ export function deriveNeutralAxis(tint: { tintHue?: number | null; tintChroma?: 
   })
 }
 
+/**
+ * 渗色取色函数：同 CIE L* 的灰值 → 同明度的渗色值（彩度沿包络收放、极点自动收）。
+ * 供面阶梯把无彩灰面染成渗色面；渗色实色与同 L* 灰共享相对亮度，级比承诺不变。
+ */
+export function createTintAt(hue: number, chroma: number): (lstarValue: number) => string {
+  const c = clamp(chroma, 0, TINT_CHROMA_MAX)
+  return (lstarValue: number) => {
+    const tone = okL(lstarValue)
+    return oklchToHex(tone, Math.min(c * chromaEnvelope(lstarValue), chromaMax(tone, hue)), hue)
+  }
+}
+
 export type AxisRole = 'accent' | 'default' | 'success' | 'warning' | 'danger'
 
-/** 五角色轴：accent 由原色驱动、default = 官方中性轴（无偏色）、语义三色取 seed 色相。 */
+/** 五角色轴：accent 由原色驱动、default = 中性轴（可选渗色）、语义三色取 seed 色相。 */
 export function deriveRoleAxes({
   accentHue,
   accentChromaFactor = AXIS_CHROMA_FACTOR,
   semantics = DEFAULT_SEED.color.semantics,
+  tint,
 }: {
   accentHue: number
   accentChromaFactor?: number
   semantics?: ColorSeed['semantics']
+  /** 中性轴渗色（seed.color.neutralTint）；缺省官方无偏色。 */
+  tint?: { hue: number; chroma: number } | null
 }): Record<AxisRole, string[]> {
   return {
     accent: deriveAxis({ hue: accentHue, chromaFactor: accentChromaFactor }),
-    default: deriveNeutralAxis(),
+    default: deriveNeutralAxis(tint ? { tintHue: tint.hue, tintChroma: tint.chroma } : {}),
     success: deriveAxis({ hue: semanticHue(semantics, 'success'), chromaFactor: AXIS_CHROMA_FACTOR }),
     warning: deriveAxis({ hue: semanticHue(semantics, 'warning'), chromaFactor: AXIS_CHROMA_FACTOR }),
     danger: deriveAxis({ hue: semanticHue(semantics, 'danger'), chromaFactor: AXIS_CHROMA_FACTOR }),
