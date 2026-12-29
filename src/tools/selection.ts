@@ -277,6 +277,7 @@ export function selectBuild(
       : emitTokens(result, {
           platforms: build.config.platforms,
           output: build.config.output,
+          reducedMotion: build.config.css?.reducedMotion,
           includeManifest: false,
         }).map((file) => ({ ...file, bytes: byteLength(file.content) }))
 

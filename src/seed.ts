@@ -20,6 +20,22 @@ export interface ContrastAllow {
   reviewBy: string
 }
 
+/** 中性渗色彩度上限（两侧同 hue，极点沿包络自动收）。 */
+export const NEUTRAL_TINT_CHROMA_MAX = 0.02
+
+/** 可选中性渗色：全局一组参数，缺省（或 chroma 0）= 真中性。 */
+export interface NeutralTintSeed {
+  /** 渗色色相（OKLCH hue 0–360）。 */
+  hue: number
+  /** 渗色彩度 0–0.02。 */
+  chroma: number
+}
+
+/** 可锁定槽位：品牌把个别槽位固定为输入值，派生不再改写（清单 additive 扩展）。 */
+export const LOCK_SLOTS = ['tone.primary.solid.fill', 'tone.primary.solid.foreground', 'ink.primary'] as const
+
+export type LockSlot = (typeof LOCK_SLOTS)[number]
+
 export interface AccentSeed {
   /** 包络后的彩度下限（品牌 / 语义族，中性不套，0–1）。 */
   chromaFloor: number
@@ -63,6 +79,10 @@ export interface ColorSeed {
   modes: ThemeMode[]
   /** 项目登记的颜色例外 */
   contrastAllow: ContrastAllow[]
+  /** 可选：中性轴渗色（全局一组；省略 / null / chroma 0 = 真中性，不落 resolved seed）。 */
+  neutralTint?: NeutralTintSeed | null
+  /** 可选：锁定槽位，值为不透明 sRGB hex（省略 / 空对象 = 全部由派生解算，不落 resolved seed）。 */
+  locks?: Partial<Record<LockSlot, string>> | null
   accent: AccentSeed
   semantics: Record<string, number | SemanticSeed>
   surface: SurfaceSeed
@@ -259,6 +279,53 @@ export function resolveSeed(input: SeedInput = {}): CoreSeed {
           `color.accent.${key} 已在 3.0 退役：色相不随品牌偏移、状态统一叠墨，品牌只保留 chromaFloor / hueSeparation`,
         )
       }
+    }
+  }
+
+  /* 锁定槽位与中性渗色：可选输入；校验后归一（hex 大写、未启用整体删除，不影响 seed 指纹）。 */
+  const rawTint = rawColor?.neutralTint
+  if (rawTint !== undefined && rawTint !== null && !isPlainObject(rawTint)) {
+    throw new Error('color.neutralTint 必须是 { hue, chroma } 对象或 null')
+  }
+  const tint = seed.color.neutralTint
+  if (tint != null) {
+    if (typeof tint.hue !== 'number' || !Number.isFinite(tint.hue) || tint.hue < 0 || tint.hue > 360) {
+      throw new Error('color.neutralTint.hue 必须是 0–360 的有限数字')
+    }
+    if (
+      typeof tint.chroma !== 'number' ||
+      !Number.isFinite(tint.chroma) ||
+      tint.chroma < 0 ||
+      tint.chroma > NEUTRAL_TINT_CHROMA_MAX
+    ) {
+      throw new Error(`color.neutralTint.chroma 必须是 0–${NEUTRAL_TINT_CHROMA_MAX} 的有限数字`)
+    }
+    if (tint.chroma === 0) {
+      delete seed.color.neutralTint
+    }
+  }
+  const rawLocks = rawColor?.locks
+  if (rawLocks !== undefined && rawLocks !== null && !isPlainObject(rawLocks)) {
+    throw new Error('color.locks 必须是「槽位 → #RRGGBB」对象或 null')
+  }
+  /* 显式 null = 关闭：从 resolved seed 删除，指纹与缺省一致。 */
+  if (seed.color.neutralTint === null) delete seed.color.neutralTint
+  if (seed.color.locks === null) delete seed.color.locks
+  const locks = seed.color.locks
+  if (locks != null) {
+    const entries = Object.entries(locks)
+    for (const [slot, hex] of entries) {
+      if (!LOCK_SLOTS.includes(slot as LockSlot)) {
+        throw new Error(`color.locks["${slot}"] 不是可锁定槽位（可用：${LOCK_SLOTS.join(' / ')}）`)
+      }
+      if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) {
+        throw new Error(`color.locks["${slot}"] 必须是 #RRGGBB 不透明 sRGB hex`)
+      }
+    }
+    if (!entries.length) {
+      delete seed.color.locks
+    } else {
+      seed.color.locks = Object.fromEntries(entries.map(([slot, hex]) => [slot, (hex as string).toUpperCase()]))
     }
   }
   return seed

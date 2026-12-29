@@ -1,0 +1,278 @@
+/* ============================================================================
+   tokens.css — Ultime core
+   ---------------------------------------------------------------------------
+   生成物 · 勿手改 —— 由 seed 派生。
+   改值改 seed（theme.example.json / 项目 seed），然后重跑构建。
+
+   定位：平台无关的原料快照；语义名（gap.* / type.* / border.*）属于语义表，
+        不在本文件。角色与编排归上层，core 不定义用途。
+   单位：space / size / radius / fs → rem；ls → em；lh → 无单位；光影 → px。
+   颜色：oklch()（现代基线；舍入回读超差时回退 hex）。
+   模式：颜色与 highlight.key / shade.key 写成 light-dark(浅, 深)；无后缀变量就是唯一取值。
+   reduce：duration → 0.01ms、delay → 0s；loop 不归零，由组件显式停。
+   ============================================================================ */
+
+:root {
+  color-scheme: light dark;
+
+  /* ───── 间距 ───── */
+  --space-1: 0.125rem;
+  --space-2: 0.25rem;
+  --space-3: 0.375rem;
+  --space-4: 0.5rem;
+  --space-5: 0.75rem;
+  --space-6: 1rem;
+  --space-7: 1.25rem;
+  --space-8: 1.5rem;
+  --space-9: 2rem;
+  --space-10: 2.5rem;
+  --space-11: 3rem;
+  --space-12: 3.5rem;
+  --space-13: 4rem;
+  --space-14: 4.5rem;
+  --space-15: 5rem;
+  --space-16: 6rem;
+  --space-17: 7.5rem;
+  --space-18: 10rem;
+
+  /* ───── 尺寸（视觉高度） ───── */
+  --size-1: 1.5rem;
+  --size-2: 2rem;
+  --size-3: 2.5rem;
+  --size-4: 3rem;
+  --size-5: 3.5rem;
+
+  /* ───── 圆角 ───── */
+  --radius-1: 0;
+  --radius-2: 0.25rem;
+  --radius-3: 0.5rem;
+  --radius-4: 0.75rem;
+  --radius-5: 1rem;
+  --radius-6: 1.25rem;
+  --radius-7: 1.5rem;
+  --radius-8: 1.75rem;
+  --radius-9: 2rem;
+
+  /* ───── 字号 ───── */
+  --fs-1: 0.625rem;
+  --fs-2: 0.75rem;
+  --fs-3: 0.875rem;
+  --fs-4: 1rem;
+  --fs-5: 1.125rem;
+  --fs-6: 1.25rem;
+  --fs-7: 1.5rem;
+  --fs-8: 2rem;
+  --fs-9: 2.5rem;
+
+  /* ───── 行高 ───── */
+  --lh-1: 1.2;
+  --lh-2: 1.4;
+  --lh-3: 1.6;
+  --lh-4: 1.8;
+
+  /* ───── 字距 ───── */
+  --ls-1: -0.02em;
+  --ls-2: 0;
+  --ls-3: 0.02em;
+  --ls-4: 0.04em;
+  --ls-5: 0.08em;
+
+  /* ───── 字体栈 ───── */
+  --font-family: system-ui, "PingFang SC", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ───── 颜色（模式值：light-dark 一条） ───── */
+  --color-surface-canvas: light-dark(oklch(0.9491 0.0000 0.00), oklch(0.1496 0.0000 0.00));
+  --color-surface-paper: light-dark(oklch(1.0000 0.0000 0.00), oklch(0.3092 0.0000 0.00));
+  --color-surface-raised-alpha: light-dark(oklch(1.0000 0.0000 0.00 / 0.7647), oklch(1.0000 0.0000 0.00 / 0.0574));
+  --color-surface-raised-solid: light-dark(oklch(0.9881 0.0000 0.00), oklch(0.2134 0.0000 0.00));
+  --color-surface-raised-base: color.surface.canvas;
+  --color-surface-float-alpha: light-dark(oklch(0.9881 0.0000 0.00), oklch(1.0000 0.0000 0.00 / 0.0435));
+  --color-surface-float-solid: light-dark(oklch(0.9881 0.0000 0.00), oklch(0.2562 0.0000 0.00));
+  --color-surface-float-base: color.surface.raised.solid;
+  --color-surface-inset-alpha: light-dark(oklch(0.0000 0.0000 0.00 / 0.0546), oklch(0.1496 0.0000 0.00));
+  --color-surface-inset-solid: light-dark(oklch(0.9097 0.0000 0.00), oklch(0.1496 0.0000 0.00));
+  --color-surface-inset-base: color.surface.canvas;
+  --color-surface-block-weak: light-dark(oklch(0.0000 0.0000 0.00 / 0.04), oklch(0.0000 0.0000 0.00 / 0.22));
+  --color-surface-block-base: light-dark(oklch(0.0000 0.0000 0.00 / 0.08), oklch(0.0000 0.0000 0.00 / 0.35));
+  --color-surface-block-strong: light-dark(oklch(0.0000 0.0000 0.00 / 0.12), oklch(0.0000 0.0000 0.00 / 0.45));
+  --color-axis-accent-1: oklch(0.9648 0.0067 277.16);
+  --color-axis-accent-2: oklch(0.9269 0.0163 278.50);
+  --color-axis-accent-3: oklch(0.8906 0.0279 274.63);
+  --color-axis-accent-4: oklch(0.8509 0.0459 271.69);
+  --color-axis-accent-5: oklch(0.7800 0.0792 268.49);
+  --color-axis-accent-6: oklch(0.7158 0.1123 266.54);
+  --color-axis-accent-7: oklch(0.6466 0.1433 265.14);
+  --color-axis-accent-8: oklch(0.5522 0.1831 261.27);
+  --color-axis-accent-9: oklch(0.4571 0.1459 261.61);
+  --color-axis-accent-10: oklch(0.3660 0.1126 261.95);
+  --color-axis-default-1: oklch(0.9642 0.0000 0.00);
+  --color-axis-default-2: oklch(0.8761 0.0000 0.00);
+  --color-axis-default-3: oklch(0.7889 0.0000 0.00);
+  --color-axis-default-4: oklch(0.6993 0.0000 0.00);
+  --color-axis-default-5: oklch(0.6100 0.0000 0.00);
+  --color-axis-default-6: oklch(0.5208 0.0000 0.00);
+  --color-axis-default-7: oklch(0.4313 0.0000 0.00);
+  --color-axis-default-8: oklch(0.3407 0.0000 0.00);
+  --color-axis-default-9: oklch(0.2520 0.0000 0.00);
+  --color-axis-default-10: oklch(0.1638 0.0000 0.00);
+  --color-axis-success-1: oklch(0.9628 0.0276 131.80);
+  --color-axis-success-2: oklch(0.9189 0.0770 137.61);
+  --color-axis-success-3: oklch(0.8711 0.1517 140.38);
+  --color-axis-success-4: oklch(0.8324 0.1718 140.83);
+  --color-axis-success-5: oklch(0.7628 0.1838 141.98);
+  --color-axis-success-6: oklch(0.6921 0.1762 142.02);
+  --color-axis-success-7: oklch(0.6264 0.1593 142.00);
+  --color-axis-success-8: oklch(0.5317 0.1355 142.12);
+  --color-axis-success-9: oklch(0.4445 0.1071 142.01);
+  --color-axis-success-10: oklch(0.3524 0.0779 141.77);
+  --color-axis-warning-1: oklch(0.9661 0.0107 76.60);
+  --color-axis-warning-2: oklch(0.9277 0.0267 74.75);
+  --color-axis-warning-3: oklch(0.8891 0.0486 72.19);
+  --color-axis-warning-4: oklch(0.8519 0.0777 72.83);
+  --color-axis-warning-5: oklch(0.7847 0.1188 74.17);
+  --color-axis-warning-6: oklch(0.7143 0.1154 73.54);
+  --color-axis-warning-7: oklch(0.6470 0.1042 73.93);
+  --color-axis-warning-8: oklch(0.5525 0.0890 74.37);
+  --color-axis-warning-9: oklch(0.4532 0.0681 73.43);
+  --color-axis-warning-10: oklch(0.3638 0.0508 74.32);
+  --color-axis-danger-1: oklch(0.9677 0.0055 31.05);
+  --color-axis-danger-2: oklch(0.9292 0.0159 32.01);
+  --color-axis-danger-3: oklch(0.8912 0.0308 27.77);
+  --color-axis-danger-4: oklch(0.8530 0.0501 27.43);
+  --color-axis-danger-5: oklch(0.7907 0.0860 28.08);
+  --color-axis-danger-6: oklch(0.7270 0.1277 29.37);
+  --color-axis-danger-7: oklch(0.6633 0.1708 29.20);
+  --color-axis-danger-8: oklch(0.5676 0.1776 28.83);
+  --color-axis-danger-9: oklch(0.4692 0.1383 28.96);
+  --color-axis-danger-10: oklch(0.3734 0.1004 29.29);
+  --color-ink-primary: light-dark(oklch(0.4276 0.0000 0.00), oklch(0.8328 0.0000 0.00));
+  --color-ink-secondary: light-dark(oklch(0.5032 0.0000 0.00), oklch(0.7090 0.0000 0.00));
+  --color-ink-tertiary: light-dark(oklch(0.5999 0.0000 0.00), oklch(0.6032 0.0000 0.00));
+  --color-ink-disabled: light-dark(oklch(0.7025 0.0000 0.00), oklch(0.5068 0.0000 0.00));
+  --color-line-structure: light-dark(oklch(0.9370 0.0000 0.00), oklch(0.2686 0.0000 0.00));
+  --color-line-control: light-dark(oklch(0.8638 0.0000 0.00), oklch(0.3329 0.0000 0.00));
+  --color-line-strong: light-dark(oklch(0.6600 0.0000 0.00), oklch(0.5068 0.0000 0.00));
+  --color-tone-primary-solid-fill: light-dark(oklch(0.4276 0.0000 0.00), oklch(0.8328 0.0000 0.00));
+  --color-tone-primary-solid-foreground: light-dark(oklch(1.0000 0.0000 0.00), oklch(0.0000 0.0000 0.00));
+  --color-tone-primary-soft-fill: light-dark(oklch(0.9097 0.0000 0.00), oklch(0.3211 0.0000 0.00));
+  --color-tone-primary-soft-ink-weak: light-dark(oklch(0.5999 0.0000 0.00), oklch(0.5863 0.0000 0.00));
+  --color-tone-primary-soft-ink-base: light-dark(oklch(0.5032 0.0000 0.00), oklch(0.6895 0.0000 0.00));
+  --color-tone-primary-soft-ink-strong: light-dark(oklch(0.3979 0.0000 0.00), oklch(0.8109 0.0000 0.00));
+  --color-tone-primary-bare-ink-weak: light-dark(oklch(0.5032 0.0000 0.00), oklch(0.7090 0.0000 0.00));
+  --color-tone-primary-bare-ink-base: light-dark(oklch(0.5032 0.0000 0.00), oklch(0.7090 0.0000 0.00));
+  --color-tone-primary-bare-ink-strong: light-dark(oklch(0.4276 0.0000 0.00), oklch(0.8328 0.0000 0.00));
+  --color-tone-primary-bare-line-weak: light-dark(oklch(0.9370 0.0000 0.00), oklch(0.2686 0.0000 0.00));
+  --color-tone-primary-bare-line-base: light-dark(oklch(0.8638 0.0000 0.00), oklch(0.3329 0.0000 0.00));
+  --color-tone-primary-bare-line-strong: light-dark(oklch(0.6600 0.0000 0.00), oklch(0.5068 0.0000 0.00));
+  --color-tone-danger-solid-fill: light-dark(oklch(0.5454 0.1694 29.00), oklch(0.6649 0.1693 28.82));
+  --color-tone-danger-solid-foreground: light-dark(oklch(1.0000 0.0000 0.00), oklch(0.0000 0.0000 0.00));
+  --color-tone-danger-soft-fill: light-dark(oklch(0.9165 0.0221 21.02), oklch(0.2845 0.0310 25.55));
+  --color-tone-danger-soft-ink-weak: light-dark(oklch(0.6241 0.1948 28.96), oklch(0.5722 0.1786 28.78));
+  --color-tone-danger-soft-ink-base: light-dark(oklch(0.5232 0.1610 28.85), oklch(0.6708 0.1646 29.21));
+  --color-tone-danger-soft-ink-strong: light-dark(oklch(0.4177 0.1193 29.13), oklch(0.7804 0.0927 28.44));
+  --color-tone-danger-bare-ink-weak: light-dark(oklch(0.5214 0.1599 28.86), oklch(0.7216 0.1317 29.23));
+  --color-tone-danger-bare-ink-base: light-dark(oklch(0.5214 0.1599 28.86), oklch(0.7216 0.1317 29.23));
+  --color-tone-danger-bare-ink-strong: light-dark(oklch(0.4430 0.1294 28.80), oklch(0.8411 0.0552 28.10));
+  --color-tone-danger-bare-line-weak: light-dark(oklch(0.9369 0.0134 28.87), oklch(0.2797 0.0752 29.72));
+  --color-tone-danger-bare-line-base: light-dark(oklch(0.8705 0.0403 27.52), oklch(0.3459 0.0933 29.07));
+  --color-tone-danger-bare-line-strong: light-dark(oklch(0.6756 0.1606 28.82), oklch(0.5249 0.1620 28.84));
+  --color-tone-warning-solid-fill: light-dark(oklch(0.6351 0.1218 74.04), oklch(0.7552 0.1390 74.47));
+  --color-tone-warning-solid-foreground: light-dark(oklch(1.0000 0.0000 0.00), oklch(0.0000 0.0000 0.00));
+  --color-tone-warning-soft-fill: light-dark(oklch(0.9345 0.0199 77.31), oklch(0.3038 0.0291 77.42));
+  --color-tone-warning-soft-ink-weak: light-dark(oklch(0.6232 0.1192 74.46), oklch(0.5769 0.1104 73.67));
+  --color-tone-warning-soft-ink-base: light-dark(oklch(0.5259 0.0990 74.45), oklch(0.6774 0.1292 74.32));
+  --color-tone-warning-soft-ink-strong: light-dark(oklch(0.4217 0.0736 74.67), oklch(0.7994 0.1389 74.29));
+  --color-tone-warning-bare-ink-weak: light-dark(oklch(0.5082 0.0950 73.30), oklch(0.7140 0.1364 73.78));
+  --color-tone-warning-bare-ink-base: light-dark(oklch(0.5082 0.0950 73.30), oklch(0.7140 0.1364 73.78));
+  --color-tone-warning-bare-ink-strong: light-dark(oklch(0.4311 0.0765 73.84), oklch(0.8384 0.1054 74.31));
+  --color-tone-warning-bare-line-weak: light-dark(oklch(0.9370 0.0256 73.18), oklch(0.2699 0.0442 74.89));
+  --color-tone-warning-bare-line-base: light-dark(oklch(0.8641 0.0775 72.86), oklch(0.3356 0.0561 73.84));
+  --color-tone-warning-bare-line-strong: light-dark(oklch(0.6637 0.1271 74.12), oklch(0.5115 0.0957 73.68));
+  --color-tone-success-solid-fill: light-dark(oklch(0.5999 0.1538 141.94), oklch(0.7146 0.1823 141.92));
+  --color-tone-success-solid-foreground: light-dark(oklch(1.0000 0.0000 0.00), oklch(0.0000 0.0000 0.00));
+  --color-tone-success-soft-fill: light-dark(oklch(0.9295 0.0232 143.37), oklch(0.2973 0.0369 143.15));
+  --color-tone-success-soft-ink-weak: light-dark(oklch(0.6027 0.1543 142.12), oklch(0.5557 0.1420 141.99));
+  --color-tone-success-soft-ink-base: light-dark(oklch(0.5056 0.1256 142.01), oklch(0.6521 0.1669 141.92));
+  --color-tone-success-soft-ink-strong: light-dark(oklch(0.4075 0.0938 142.13), oklch(0.7734 0.1877 142.01));
+  --color-tone-success-bare-ink-weak: light-dark(oklch(0.4905 0.1213 141.95), oklch(0.6921 0.1762 142.02));
+  --color-tone-success-bare-ink-base: light-dark(oklch(0.4905 0.1213 141.95), oklch(0.6921 0.1762 142.02));
+  --color-tone-success-bare-ink-strong: light-dark(oklch(0.4168 0.0969 142.18), oklch(0.8176 0.1829 141.87));
+  --color-tone-success-bare-line-weak: light-dark(oklch(0.9315 0.0640 136.75), oklch(0.2653 0.0578 140.88));
+  --color-tone-success-bare-line-base: light-dark(oklch(0.8492 0.1743 140.89), oklch(0.3278 0.0736 142.14));
+  --color-tone-success-bare-line-strong: light-dark(oklch(0.6437 0.1642 141.89), oklch(0.4967 0.1227 141.97));
+  --color-state-ink-dark: oklch(0.0000 0.0000 0.00);
+  --color-state-ink-light: oklch(1.0000 0.0000 0.00);
+  --color-state-amount-disabled: 0.035;
+  --color-state-amount-hover: 0.065;
+  --color-state-amount-selected: 0.095;
+  --color-state-amount-pressed: 0.125;
+  --color-state-hover: light-dark(oklch(0.0000 0.0000 0.00 / 0.065), oklch(1.0000 0.0000 0.00 / 0.065));
+  --color-state-selected: light-dark(oklch(0.0000 0.0000 0.00 / 0.095), oklch(1.0000 0.0000 0.00 / 0.095));
+  --color-state-pressed: light-dark(oklch(0.0000 0.0000 0.00 / 0.125), oklch(1.0000 0.0000 0.00 / 0.125));
+  --color-state-disabled: light-dark(oklch(0.0000 0.0000 0.00 / 0.035), oklch(1.0000 0.0000 0.00 / 0.035));
+  --color-scrim: oklch(0.0847 0.0000 0.00 / 0.42);
+
+  /* ───── Scene 阴影（4 档 · 三槽位） ───── */
+  --shadow-color-rgb: 2 2 2;
+  --shadow-1: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 2px 8px 0px rgb(var(--shadow-color-rgb) / 0.04);
+  --shadow-2: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 2px 8px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 4px 16px 0px rgb(var(--shadow-color-rgb) / 0.04);
+  --shadow-3: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 4px 16px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 8px 32px 0px rgb(var(--shadow-color-rgb) / 0.08);
+  --shadow-4: 0px 1px 2px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 8px 32px 0px rgb(var(--shadow-color-rgb) / 0.04), 0px 16px 64px 0px rgb(var(--shadow-color-rgb) / 0.12);
+  --shadow-color: oklch(0.0847 0.0000 0.00);
+
+  /* ───── 环境光遮蔽（4 档 · 单层） ───── */
+  --occlusion-1: 0px 0px 8px 0px rgb(var(--shadow-color-rgb) / 0.04);
+  --occlusion-2: 0px 0px 16px 0px rgb(var(--shadow-color-rgb) / 0.08);
+  --occlusion-3: 0px 0px 32px 0px rgb(var(--shadow-color-rgb) / 0.12);
+  --occlusion-4: 0px 0px 64px 0px rgb(var(--shadow-color-rgb) / 0.16);
+
+  /* ───── 高光（key / ambient） ───── */
+  --highlight-key: inset 0px 1px 0px 0px light-dark(oklch(1.0000 0.0000 0.00 / 0.2), oklch(1.0000 0.0000 0.00 / 0.14));
+  --highlight-ambient: 0px 0px 0px 1px oklch(1.0000 0.0000 0.00 / 0.058);
+
+  /* ───── 暗边（key） ───── */
+  --shade-key: inset 0px -1px 0px 0px light-dark(rgb(var(--shadow-color-rgb) / 0.14), rgb(var(--shadow-color-rgb) / 0.2));
+
+  /* ───── 动效（四轴） ───── */
+  --motion-duration-1: 100ms;
+  --motion-duration-2: 200ms;
+  --motion-duration-3: 300ms;
+  --motion-duration-4: 400ms;
+  --motion-duration-5: 500ms;
+  --motion-duration-6: 600ms;
+  --motion-loop-1: 1000ms;
+  --motion-loop-2: 2000ms;
+  --motion-loop-3: 4000ms;
+  --motion-delay-1: 50ms;
+  --motion-delay-2: 100ms;
+  --motion-delay-3: 200ms;
+  --motion-easing-standard: cubic-bezier(0.42, 0, 0.58, 1);
+  --motion-easing-decelerate: cubic-bezier(0, 0, 0.58, 1);
+  --motion-easing-accelerate: cubic-bezier(0.42, 0, 1, 1);
+  --motion-easing-linear: linear;
+}
+
+/* 显式选择只改语境；light-dark() 的取值随 color-scheme 解析。 */
+[data-color-mode="light"] {
+  color-scheme: light;
+}
+
+[data-color-mode="dark"] {
+  color-scheme: dark;
+}
+
+/* 减少动效：时长与延迟瞬时切换；loop 不归零，循环由组件显式停。 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-duration-1: 0.01ms;
+    --motion-duration-2: 0.01ms;
+    --motion-duration-3: 0.01ms;
+    --motion-duration-4: 0.01ms;
+    --motion-duration-5: 0.01ms;
+    --motion-duration-6: 0.01ms;
+    --motion-delay-1: 0s;
+    --motion-delay-2: 0s;
+    --motion-delay-3: 0s;
+  }
+}

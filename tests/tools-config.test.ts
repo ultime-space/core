@@ -37,6 +37,32 @@ describe('tools · 项目配置', () => {
     expect(validateConfig({ tokens: { output: '  ' } }).join(' ')).toContain('tokens.output')
   })
 
+  it('tokens.css.reducedMotion 接受布尔并作用于 tokens.css', () => {
+    expect(validateConfig({ tokens: { css: { reducedMotion: false } } })).toEqual([])
+    expect(validateConfig({ tokens: { css: { reducedMotion: true } } })).toEqual([])
+    expect(validateConfig({ tokens: { css: { reducedMotion: 'no' } } } as never).join(' ')).toContain(
+      'tokens.css.reducedMotion',
+    )
+    expect(validateConfig({ tokens: { css: { color: 1 } } } as never).join(' ')).toContain('tokens.css 未知字段')
+
+    const css = (config: Record<string, unknown>): string =>
+      exportArtifacts(config).find((file) => file.path.endsWith('tokens.css'))!.content
+    expect(css({ tokens: { output: 'styles', css: { reducedMotion: false } } })).not.toContain(
+      '@media (prefers-reduced-motion',
+    )
+    expect(css({ tokens: { output: 'styles' } })).toContain('@media (prefers-reduced-motion')
+  })
+
+  it('选择导出同样遵守 tokens.css.reducedMotion', () => {
+    const config = {
+      tokens: { output: 'styles', css: { reducedMotion: false } },
+      selection: { categories: ['color'] },
+    }
+    const css = exportArtifacts(config).find((file) => file.path.endsWith('tokens.css'))!.content
+    expect(css).not.toContain('@media (prefers-reduced-motion')
+    expect(css).toContain('--color-')
+  })
+
   it('colorFormat 接受 oklch / hex / rgb / hsl，并作用于 tokens.css', () => {
     expect(validateConfig({ tokens: { colorFormat: 'oklch' } })).toEqual([])
     expect(validateConfig({ tokens: { colorFormat: 'hex' } })).toEqual([])

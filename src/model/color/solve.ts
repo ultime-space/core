@@ -6,7 +6,7 @@
  * 只在中性轴上反解，不存解出的 hex 常量表。
  */
 
-import { okL, AXIS_L } from './axis'
+import { AXIS_L, chromaEnvelope, okL, TINT_CHROMA_MAX } from './axis'
 import { solveCarrier, POLE_DARK_LSTAR } from './face'
 import { clamp, contrast, lstar, parseHex, toHex } from './math'
 import { chromaMax, oklchToHex } from './oklch'
@@ -19,14 +19,26 @@ export interface AxisPath {
   at: (lstar: number) => string
 }
 
-/** 中性轴路径：极点之间等 L*，官方无偏色；tint 轴由下游 `deriveNeutralAxis` 自行派生。 */
-export function neutralAxisPath(): AxisPath {
+/**
+ * 中性轴路径：极点之间等 L*；tint 为可选偏色（与 `deriveNeutralAxis` 同源：
+ * 彩度沿包络收放、极点自动收、上限 `TINT_CHROMA_MAX`）。缺省官方无偏色。
+ */
+export function neutralAxisPath(tint: { tintHue?: number | null; tintChroma?: number } = {}): AxisPath {
   const top = AXIS_L[0]
   const bottom = POLE_DARK_LSTAR
+  const hue = tint.tintHue ?? 0
+  const chroma = clamp(tint.tintChroma ?? 0, 0, TINT_CHROMA_MAX)
+  if (chroma <= 0) {
+    return { top, bottom, at: (lstar) => oklchToHex(okL(lstar), 0, 0) }
+  }
   return {
     top,
     bottom,
-    at: (lstar) => oklchToHex(okL(lstar), 0, 0),
+    at: (lstar) => {
+      const tone = okL(lstar)
+      const c = Math.min(chroma * chromaEnvelope(lstar), chromaMax(tone, hue))
+      return oklchToHex(tone, c, hue)
+    },
   }
 }
 

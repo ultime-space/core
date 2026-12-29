@@ -22,6 +22,8 @@ export interface ExportTokensOptions {
   manifest?: ReturnType<typeof buildManifest>
   /** CSS 颜色编译目标；省略 = `oklch`（现代基线）。 */
   colorFormat?: ColorFormat
+  /** CSS 减动效块开关；缺省 `true` 保持现行输出。 */
+  reducedMotion?: boolean
 }
 
 export const DEFAULT_DIR = 'ultime-tokens'
@@ -31,7 +33,11 @@ export const DEFAULT_PLATFORMS: TokenPlatform[] = ['css', 'json', 'dtcg']
 export function emitTokens(result: CoreResult, options: ExportTokensOptions = {}): OutputFile[] {
   const platforms = options.platforms ?? DEFAULT_PLATFORMS
   const all: Array<[string, string]> = []
-  if (platforms.includes('css')) all.push(['tokens.css', treeToCss(result, { colorFormat: options.colorFormat })])
+  if (platforms.includes('css'))
+    all.push([
+      'tokens.css',
+      treeToCss(result, { colorFormat: options.colorFormat, reducedMotion: options.reducedMotion }),
+    ])
   if (platforms.includes('json')) all.push(['tokens.json', `${JSON.stringify(treeToJson(result), null, 2)}\n`])
   if (platforms.includes('dtcg')) all.push(['tokens.dtcg.json', `${JSON.stringify(treeToDtcg(result), null, 2)}\n`])
   if (options.includeManifest !== false) {

@@ -9,6 +9,7 @@ import path from 'node:path'
 import type { CliContext, CliSpec, ParsedArgs } from '@ultime/cli'
 import { flagBool, flagValue } from '@ultime/cli'
 import { runBuild } from './commands/build.ts'
+import { runContrast } from './commands/contrast.ts'
 import { runInspect } from './commands/inspect.ts'
 import { runInit } from './commands/init.ts'
 import { runSchema } from './commands/schema.ts'
@@ -20,6 +21,7 @@ export const CORE_USAGE = `ultime-core <command> [options]
   build                   按配置生成 token 产物
   build --check           只比对不写盘：按当前配置重新生成会不会变
   inspect                 只读检查：产物 / 平台 / 类别 / 合同 / 颜色 / 诊断
+  contrast                档位对比输出（--json 机器可读；与 kernel 审计同源）
   schema                  列出 seed 字段 / 出口 / 语义表（--json 机器可读）
 
 选项：
@@ -35,6 +37,7 @@ export const CORE_COMMAND_HELP: Record<string, string> = {
   init: 'ultime-core init [--force] [--config <path>] [--cwd <dir>]',
   build: 'ultime-core build [--check] [--config <path>] [--cwd <dir>]',
   inspect: 'ultime-core inspect [--json] [--config <path>] [--cwd <dir>]',
+  contrast: 'ultime-core contrast [--json] [--config <path>] [--cwd <dir>]',
   schema: 'ultime-core schema [--json]',
 }
 
@@ -73,6 +76,14 @@ export function createCoreSpec(version: string): CliSpec {
         run: (args, ctx) => {
           const { configPath } = paths(args, ctx)
           return runInspect(ctx, { configPath, json: flagBool(args, 'json') })
+        },
+      },
+      contrast: {
+        help: CORE_COMMAND_HELP.contrast,
+        flags: { ...COMMON_FLAGS },
+        run: (args, ctx) => {
+          const { configPath } = paths(args, ctx)
+          return runContrast(ctx, { configPath, json: flagBool(args, 'json') })
         },
       },
       schema: {
