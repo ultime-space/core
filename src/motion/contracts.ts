@@ -1,6 +1,6 @@
 /**
  * 动效契约：状态、相位、方向与事件的唯一命名真源。
- * 设计概念见 design-system/language/motion；这里只放可执行形式，零 DOM / IO / Node。
+ * 这里只放可执行形式（常量、类型与纯计算），零 DOM / IO / Node；取值口径与角色编排归上层。
  */
 
 export const MOTION_ATTRS = {
