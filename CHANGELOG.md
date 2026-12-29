@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.4.0 - 2026-12-29
+
+品牌锁定、中性渗色、单模式 CSS 出口与对比能力导出。全部为 additive：新输入缺省时 `tokens.json` / `tokens.dtcg.json` / `kernel.json` 除 `schemaVersion`（9.0.0 → 10.0.0）外逐字节不变，`tokens.css` 只移除 3 条值为 token 路径的无效裸路径声明。
+
+### Added
+
+- seed 新增可选输入 `color.locks`：锁定 `tone.primary.solid.fill` / `tone.primary.solid.foreground` / `ink.primary` 三个槽位，值为不透明 `#RRGGBB`；锁定值原样输出、跳过求解改写与色相校正，`soft.fill` 按锁定值重算，未锁前景时自动取可读端点。固定槽位的对比偏差只警告不拦截，`tone-fill-unreachable` 不再产生。
+- seed 新增可选输入 `color.neutralTint: { hue, chroma }`（彩度上限 0.02）：中性轴 / 墨 / 线 / 面 / 阴影墨同源渗色；纸面、alpha 载体与状态叠墨不染；求解与审计按渗色后的实际值。暗极黑端 8-bit 量化可使深色级比小幅出带，报告如实记录（不阻断）。
+- CSS 出口按 `seed.color.modes` 输出：单模式折叠为该侧单值（单值 `color-scheme`、无 `light-dark()` 与模式切换块、无裸路径声明）；`treeToCss` 新增 `reducedMotion` 选项（缺省 `true` 保持现行输出）。
+- 配置新增 `tokens.css.reducedMotion`（布尔，缺省 `true`），随全量导出与选择导出传递。
+- `@ultime/core/utils` 新增对比度导出面：`contrast` / `relLum` / `composite` / `lstar` / `CONTRAST` 与 `sampleGradientContrast`（与内核审计同一实现，re-export）。
+- `sampleGradientContrast({ from, to, space, hueMethod?, samples? })`：按声明的插值空间整段采样渐变，返回相对亮度极值点与越界检查；同色相、两色标、色域内只验两端。
+- CLI 新增 `ultime-core contrast`（`--json` 机器可读）：墨档对画布 / 抬升面 / 浮层 / 凹陷的对比行，与 `kernel.json` 审计同源；`inspect --json` 带出启用的锁定槽位与中性偏色。
+- Studio 字段新增中性渗色（色相 / 彩度）、三个锁定槽位与减动效块开关。
+
+### Changed
+
+- `SCHEMA_VERSION` 9.0.0 → 10.0.0（seed 输入契约新增字段）。
+- `neutralAxisPath(tint?)` 与 `deriveRoleAxes({ tint? })` 支持可选渗色；缺省行为不变。
+- `deriveFaces(tintAt?)` 支持面阶梯渗色染色（只染读数，alpha 载体与纸面不染）。
+
 ## 3.3.0 - 2026-12-21
 
 发行包新增可选官方应用层 patterns：六个静态 CSS 显式出口，把现有 token 与官方配方组合为可选的文字角色、官方字体栈、静态布局 / 面 / 内容、原生文本映射与普通圆角。token 树、`schemaVersion`、现有 JS 出口与旧行为不变；不引入 patterns 的项目不受影响。

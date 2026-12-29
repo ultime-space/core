@@ -2,6 +2,13 @@
 
 > 定位：跨版本的破坏性变更与操作清单，按版本倒序；1.0 起不提供旧版桥接。
 > 适用版本：`@ultime/core` 2.0.x → 3.0
+
+## 3.3.x → 3.4：CSS 输出微调（非破坏）
+
+- `tokens.css` 不再输出 3 条值为 token 路径的无效声明（`--color-surface-raised-base` / `float-base` / `inset-base`）；JSON / DTCG 保留。下游如依赖「跳过这 3 行」的过滤逻辑可以删除。
+- 单浅色 / 单深色项目（`color.modes` 只启用一侧）的 `tokens.css` 折叠为单值：单值 `color-scheme`、无 `light-dark()` 与模式切换块；双模式输出不变。
+- `SCHEMA_VERSION` 9.0.0 → 10.0.0（seed 新增可选字段 `color.locks` / `color.neutralTint`）；缺省输入的值面不变。
+
 > 关系：变更摘要见 [CHANGELOG](./CHANGELOG.md)，架构与出口见 [README](./README.md)，机检规则见 [CHECKS](./CHECKS.md)。
 
 ## 一、2.0.x → 3.0：颜色模型级重建

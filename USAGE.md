@@ -1,7 +1,7 @@
 # 使用说明
 
 > 定位：`@ultime/core` 的完整用法：统一出口、选择与定制、模型、Web 消费、CLI、产物与目录。
-> 适用版本：3.3.x
+> 适用版本：3.4.x
 > 关系：安装与最小示例见 [README](./README.md)；设计取舍见 [`DESIGN.md`](./DESIGN.md)；迁移见 [`MIGRATION.md`](./MIGRATION.md)；机检见 [`CHECKS.md`](./CHECKS.md)。
 
 ## 统一出口
@@ -68,12 +68,12 @@ flowchart LR
 
 读法：A → B 表示 A 产出 B；`buildCore` 是唯一装配点，四类产物同一棵树的翻译。
 
-- **seed 是唯一输入**：品牌色相与锚点 / 彩度系数 / 语义三色（色相 + 中点）/ 前景方向与端点 / 启用模式 / 圆角基座 / 字号基准 / 字体栈 / 光源方向与光色 / 受光边 alpha / 动效步长 / 墨块三档 alpha。官方中性轴不带偏色；需要偏色轴时在业务侧调用 `deriveNeutralAxis(tint)` 或对产物用 `color-mix`。
+- **seed 是唯一输入**：品牌色相与锚点 / 彩度系数 / 语义三色（色相 + 中点）/ 前景方向与端点 / 启用模式 / 圆角基座 / 字号基准 / 字体栈 / 光源方向与光色 / 受光边 alpha / 动效步长 / 墨块三档 alpha。3.4 起另有可选输入：`color.neutralTint`（中性轴 / 墨 / 线 / 面 / 阴影墨同源渗色，缺省真中性）与 `color.locks`（锁定 `tone.primary.solid.fill` / `tone.primary.solid.foreground` / `ink.primary`，原样输出、偏差只警告）；两者缺省不启用，值面不变。
 - **面阶与色轴不进 seed**：画布 / 平台面两级由极点阶梯派生（级比 1.125），五角色轴 10 档由派生函数生成（`color.axis`）；文字墨 / 线 = 中性轴上实色（WCAG 目标 ceiling 反解，target / gate 分列）。
 - **树只有两种节点**：`token`（`$type` / `$value`）与 `group`；组只做分隔，不承载语义。
 - **类别不是包**：`skeleton` / `color` / `light` / `motion` 是同一棵树里的类别，可按类别整块裁剪。
 - **光影五槽**：`highlight.key` / `highlight.ambient` / `shade.key` / `shadow` / `occlusion`；静态 tokens 只表达 `convex`，`flat` / `concave` 走 `solveLight`。
-- **模式是作用域**：颜色与 `highlight.key` / `shade.key` 的值是 `{ light, dark }`；写进 CSS 时变成一条 `light-dark(浅, 深)`。颜色默认 `oklch()`，旧基线用 `colorFormat: 'hex'` 编译同一份值。
+- **模式是作用域**：颜色与 `highlight.key` / `shade.key` 的值是 `{ light, dark }`；写进 CSS 时变成一条 `light-dark(浅, 深)`（单浅色 / 单深色项目折叠为单值）。颜色默认 `oklch()`，旧基线用 `colorFormat: 'hex'` 编译同一份值。
 - **语义不在树里**：`gap.*` / `type.*` / `border.*` 只写路径，归可选的语义表。
 - **实心面前景独立**：每个色族有 `tone.{族}.solid.foreground`；`ink` 只用于中性面，彩色实心面必须用 `foreground`。
 
@@ -222,10 +222,12 @@ ultime-core init             # 写一份 ultime.config.json
 ultime-core build            # 读配置 + seed → tokens.* / kernel.json
 ultime-core build --check    # 只比对，不写盘
 ultime-core inspect          # 只读检查：产物 / 平台 / 类别 / 合同 / 颜色 / 诊断
+ultime-core contrast --json  # 墨档对比行（与 kernel 审计同源）
 ultime-core schema --json    # seed 字段 / 出口 / 语义表
 ```
 
-配置模型为 `tokens.seed / platforms / output / semantics`，可选 `selection` / `derivation`。
+配置模型为 `tokens.seed / platforms / output / semantics / colorFormat / css`，可选 `selection` / `derivation`。
+`tokens.css.reducedMotion` 是 CSS 出口的减动效块开关（缺省 `true` 保留）。
 `semantics` 是可选产物：只有配置了才生成 `semantics.json` / `semantics.css`，它不进树，也不进 `kernel.json`。
 
 参数由 `@ultime/cli` 的命令级 schema 校验：未知参数、布尔参数带值与带值参数缺值会以用法错误退出（2）。
